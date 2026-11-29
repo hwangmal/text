@@ -1014,7 +1014,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   <div id="app" class="app"></div>
   <div id="modal-root"></div>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
-  <input id="import-file" type="file" accept="application/json,.json" hidden>
+  <input id="import-file" type="file" accept="*/*" hidden>
   <noscript>
     <p style="padding:24px;color:#e5e7eb">이 대시보드는 자바스크립트가 필요합니다.</p>
   </noscript>
@@ -2923,6 +2923,25 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   }
 
   /* ---------------------------------------------------------------- 시작 */
+  try {
+    if (location.hash && location.hash.indexOf('#import=') === 0) {
+      var rawHash = location.hash.slice(8);
+      var b64 = rawHash.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var bi = 0; bi < bin.length; bi++) bytes[bi] = bin.charCodeAt(bi);
+      var jsonStr = new TextDecoder('utf-8').decode(bytes);
+      var parsed = PD.normalize(JSON.parse(jsonStr));
+      if (parsed && parsed.holdings) {
+        state = parsed;
+        stored = parsed;
+        saveNow();
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+        setTimeout(function () { toast('백업 데이터를 불러왔어요!'); }, 150);
+      }
+    }
+  } catch (e) { /* noop */ }
   if (!stored) saveNow();
   render();
   window.__PD_READY = true;
