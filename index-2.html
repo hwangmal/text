@@ -1937,6 +1937,14 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   ui.syncPill = syncPill;
 
   /* ---------------------------------------------------------------- 헤더 */
+  /* 마지막으로 받아 둔 시세의 기준 시각(자동 수집본이면 그 파일의 시각). */
+  function quoteStamp() {
+    try {
+      var info = JSON.parse(window.localStorage.getItem(PD.QUOTES_KEY) || '{}');
+      return (info && info.asOf) ? String(info.asOf) : '';
+    } catch (e) { return ''; }
+  }
+
   function header(state, c, u) {
     var accounts = c.byAccount.length;
     var saveText = u.saveError
@@ -1951,7 +1959,8 @@ table.holdings tfoot td:first-child { color: var(--muted); }
             '<div class="brand-text">' +
               '<input id="app-title" class="app-title" value="' + esc(state.title) + '" aria-label="포트폴리오 제목" maxlength="60" spellcheck="false">' +
               '<div class="brand-sub">기준 ' + fmt.dateTime(Date.now()) + ' · 계좌 ' + accounts + '개 · 종목 ' + state.holdings.length + '개' +
-                (PD.profile ? ' · <b>' + esc(PD.profile) + '</b> 프로필' : '') + '</div>' +
+                (PD.profile ? ' · <b>' + esc(PD.profile) + '</b> 프로필' : '') +
+                (quoteStamp() ? ' · 시세 ' + esc(quoteStamp()) : '') + '</div>' +
             '</div>' +
           '</div>' +
           '<div class="topbar-right">' +
@@ -2588,13 +2597,62 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     return next();
   }
 
+  /* ------------------------------------------- 자동 수집 quotes.json (CORS 없음)
+     GitHub Actions가 30분마다 저장소 루트의 quotes.json 을 새로 씁니다.
+     같은 도메인의 파일이라 프록시 없이 그대로 읽을 수 있어요. */
+  var STATIC_QUOTES_URL = './quotes.json';
+
+  /* 보유 종목 표기를 여러 모양으로 맞춰 봅니다(대소문자, .KS/.KQ/.T, KRW- 접두사). */
+  function quoteKeys(h) {
+    var t = String(h.ticker || '').trim().toUpperCase();
+    if (!t) return [];
+    var out = [t];
+    var base = t.replace(/\.(KS|KQ|T)$/, '');
+    if (base !== t) out.push(base);
+    if (h.market === 'CRYPTO') {
+      var code = t.replace(/^(KRW|BTC|USDT)-/, '');
+      out.push('KRW-' + code, code);
+    }
+    if (/^\d{6}$/.test(t)) out.push(t + '.KS', t + '.KQ');
+    if (h.market === 'JP') out.push(base + '.T');
+    return out;
+  }
+  /* quotes.json의 키를 대문자로 통일해 둡니다(티커 대소문자 차이 흡수). */
+  function normQuoteMap(raw) {
+    var out = {};
+    Object.keys(raw || {}).forEach(function (k) {
+      var row = raw[k];
+      if (row && typeof row === 'object') out[String(k).trim().toUpperCase()] = row;
+    });
+    return out;
+  }
+  function staticPrice(map, h) {
+    var keys = quoteKeys(h);
+    for (var i = 0; i < keys.length; i++) {
+      var row = map[keys[i]];
+      if (row && PD.num(row.price) > 0) return row;
+    }
+    return null;
+  }
+  function fetchStaticQuotes() {
+    return getJSON(STATIC_QUOTES_URL + '?t=' + Date.now(), 9000).then(function (j) {
+      if (!j || typeof j !== 'object' || !j.quotes || typeof j.quotes !== 'object') {
+        throw new Error('quotes.json 형식이 달라요');
+      }
+      return j;
+    });
+  }
+
   /* ------------------------------------------------------------- 시세 새로고침 */
   PD.quotes = {
-    lastRunAt: function () {
+    lastInfo: function () {
       try {
         var j = JSON.parse(window.localStorage.getItem(PD.QUOTES_KEY) || '{}');
-        return PD.num(j && j.at);
-      } catch (e) { return 0; }
+        return (j && typeof j === 'object') ? j : {};
+      } catch (e) { return {}; }
+    },
+    lastRunAt: function () {
+      return PD.num(PD.quotes.lastInfo().at);
     },
     cooldownLeft: function () {
       var left = 60 - Math.floor((Date.now() - PD.quotes.lastRunAt()) / 1000);
@@ -2603,44 +2661,85 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     markRun: function (info) {
       try { window.localStorage.setItem(PD.QUOTES_KEY, JSON.stringify(info)); } catch (e) { /* noop */ }
     },
-    /* state의 종목·환율을 실제 시세로 갱신해 요약을 돌려줍니다(저장은 호출한 쪽에서). */
+    /* state의 종목·환율을 갱신해 요약을 돌려줍니다(저장은 호출한 쪽에서).
+       1) 같은 도메인의 quotes.json(자동 수집본)을 가장 먼저 읽어 보유 종목·환율을 채우고
+       2) 거기에 없는 종목만 업비트·Yahoo·환율 API로 직접 조회합니다. */
     refresh: function (state) {
-      var alive = deadline(32000);
       directBlocked = false;
-      var stocks = state.holdings.filter(function (h) {
-        return h.kind !== 'cash' && h.market !== 'CRYPTO' && String(h.ticker || '').trim();
-      });
-      var coins = state.holdings.filter(function (h) {
-        return h.kind !== 'cash' && h.market === 'CRYPTO' && String(h.ticker || '').trim();
+      var all = state.holdings.filter(function (h) {
+        return h.kind !== 'cash' && String(h.ticker || '').trim();
       });
 
-      var fxP = fetchFx(alive).then(function (fx) { return { ok: true, fx: fx }; }, function () { return { ok: false }; });
-      var coinP = coins.length
-        ? fetchCryptoUpbit(coins, alive).catch(function () { return fetchCryptoGecko(coins, alive); }).catch(function () {
-          return { quotes: [], fail: coins.map(function (h) { return { h: h, reason: '조회 실패' }; }) };
-        })
-        : Promise.resolve({ quotes: [], fail: [] });
-      var stockP = mapLimit(stocks, 3, function (h) {
-        return fetchEquity(h, alive).then(function (q) {
-          return { ok: true, h: h, q: q };
-        }, function (err) {
-          return { ok: false, h: h, reason: (err && err.message) || '조회 실패' };
-        });
-      });
+      return fetchStaticQuotes().then(function (doc) { return doc; }, function () { return null; }).then(function (doc) {
+        var alive = deadline(32000);
+        var map = normQuoteMap(doc && doc.quotes);
+        var summary = {
+          at: Date.now(),
+          fx: null,
+          quotes: [],
+          fail: [],
+          fromFile: !!doc,
+          staticCount: 0,
+          liveCount: 0,
+          asOf: (doc && (doc.atLabel || doc.generatedAtKst)) || ''
+        };
+        if (doc && doc.fx && PD.num(doc.fx.usdKrw) > 0) {
+          summary.fx = {
+            usdKrw: PD.num(doc.fx.usdKrw),
+            jpy100Krw: PD.num(doc.fx.jpy100Krw) > 0 ? PD.num(doc.fx.jpy100Krw) : null,
+            source: doc.fx.source || 'quotes.json'
+          };
+        }
 
-      return Promise.all([fxP, coinP, stockP]).then(function (res) {
-        var fxRes = res[0], coinRes = res[1], stockRes = res[2];
-        var summary = { at: Date.now(), fx: fxRes.ok ? fxRes.fx : null, quotes: [], fail: [] };
-        coinRes.quotes.forEach(function (q) {
-          summary.quotes.push({ id: q.h.id, name: q.h.name, ticker: q.h.ticker, price: q.price, chg: q.chg, source: q.source });
+        var rest = [];
+        all.forEach(function (h) {
+          var row = staticPrice(map, h);
+          if (!row) { rest.push(h); return; }
+          summary.quotes.push({
+            id: h.id, name: h.name, ticker: h.ticker,
+            price: PD.num(row.price),
+            chg: (row.chg == null || row.chg === '') ? null : PD.num(row.chg),
+            source: row.source || 'quotes.json',
+            static: true
+          });
+          summary.staticCount++;
         });
-        coinRes.fail.forEach(function (f) { summary.fail.push({ id: f.h.id, name: f.h.name, ticker: f.h.ticker, reason: f.reason }); });
-        stockRes.forEach(function (r) {
-          if (!r) return;
-          if (!r.ok) { summary.fail.push({ id: r.h.id, name: r.h.name, ticker: r.h.ticker, reason: r.reason }); return; }
-          summary.quotes.push({ id: r.h.id, name: r.h.name, ticker: r.h.ticker, price: r.q.price, chg: r.q.chg, source: 'yahoo', symbol: r.q.symbol });
+
+        var coins = rest.filter(function (h) { return h.market === 'CRYPTO'; });
+        var stocks = rest.filter(function (h) { return h.market !== 'CRYPTO'; });
+
+        var fxP = summary.fx
+          ? Promise.resolve({ ok: true, fx: summary.fx })
+          : fetchFx(alive).then(function (fx) { return { ok: true, fx: fx }; }, function () { return { ok: false }; });
+        var coinP = coins.length
+          ? fetchCryptoUpbit(coins, alive).catch(function () { return fetchCryptoGecko(coins, alive); }).catch(function () {
+            return { quotes: [], fail: coins.map(function (h) { return { h: h, reason: '조회 실패' }; }) };
+          })
+          : Promise.resolve({ quotes: [], fail: [] });
+        var stockP = mapLimit(stocks, 3, function (h) {
+          return fetchEquity(h, alive).then(function (q) {
+            return { ok: true, h: h, q: q };
+          }, function (err) {
+            return { ok: false, h: h, reason: (err && err.message) || '조회 실패' };
+          });
         });
-        return summary;
+
+        return Promise.all([fxP, coinP, stockP]).then(function (res) {
+          var fxRes = res[0], coinRes = res[1], stockRes = res[2];
+          if (!summary.fx && fxRes.ok && fxRes.fx) summary.fx = fxRes.fx;
+          coinRes.quotes.forEach(function (q) {
+            summary.quotes.push({ id: q.h.id, name: q.h.name, ticker: q.h.ticker, price: q.price, chg: q.chg, source: q.source, static: false });
+            summary.liveCount++;
+          });
+          coinRes.fail.forEach(function (f) { summary.fail.push({ id: f.h.id, name: f.h.name, ticker: f.h.ticker, reason: f.reason }); });
+          stockRes.forEach(function (r) {
+            if (!r) return;
+            if (!r.ok) { summary.fail.push({ id: r.h.id, name: r.h.name, ticker: r.h.ticker, reason: r.reason }); return; }
+            summary.quotes.push({ id: r.h.id, name: r.h.name, ticker: r.h.ticker, price: r.q.price, chg: r.q.chg, source: 'yahoo', symbol: r.q.symbol, static: false });
+            summary.liveCount++;
+          });
+          return summary;
+        });
       });
     }
   };
@@ -3182,7 +3281,8 @@ table.holdings tfoot td:first-child { color: var(--muted); }
         if (q.price > 0) { h.price = PD.round(q.price, q.price < 10 ? 4 : 2); applied++; }
         if (q.chg != null) h.chg = q.chg;
       });
-      PD.quotes.markRun({ at: s.at, ok: applied, fail: s.fail.length });
+      PD.quotes.markRun({ at: Date.now(), ok: applied, fail: s.fail.length, asOf: s.asOf || '', fromFile: !!s.fromFile });
+      ui.quotesAsOf = s.asOf || '';
       commit();
 
       var msg;
@@ -3192,6 +3292,8 @@ table.holdings tfoot td:first-child { color: var(--muted); }
         return;
       }
       msg = '시세 갱신: ' + applied + '종목' + (s.fx ? ' + 환율(' + fmtWon(s.fx.usdKrw) + '원/$)' : '') + ' 성공';
+      if (s.fromFile && s.staticCount) msg += ' · 자동 수집 기준 ' + (s.asOf || '확인 불가');
+      if (s.liveCount) msg += ' · 직접 조회 ' + s.liveCount + '개';
       if (s.fail.length) {
         var names = s.fail.slice(0, 3).map(function (f) { return f.name || f.ticker; }).join(', ');
         msg += ' · 실패 ' + s.fail.length + '개: ' + names + (s.fail.length > 3 ? ' 외' : '');
