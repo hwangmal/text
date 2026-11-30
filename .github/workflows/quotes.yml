@@ -1,0 +1,348 @@
+# quotes.yml — 자산관리 대시보드 자동 시세 수집
+# 30분마다(그리고 수동 실행·main 푸시 시) 주식·ETF·코인·환율을 모아 저장소 루트의
+# quotes.json 을 갱신합니다. 대시보드는 이 파일을 같은 도메인에서 읽어 CORS 없이 표시합니다.
+name: quotes
+
+on:
+  schedule:
+    # 30분 간격 (UTC 기준, 한국시간과 무관하게 동일 간격)
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/quotes.yml'
+      - 'index.html'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quotes-collector
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 시세 수집 (네이버 · Yahoo · 업비트 · 환율)
+        run: |
+          cat > quotes_collect.py <<'PY'
+          #!/usr/bin/env python3
+          # -*- coding: utf-8 -*-
+          """
+          quotes.py — 자산관리 대시보드용 시세 수집기 (GitHub Actions 전용, 외부 라이브러리 없음)
+
+          - 한국 ETF/주식  : 네이버 금융 polling API  → 실패 시 Yahoo(.KS/.KQ)
+          - 미국/일본 종목 : Yahoo Finance chart API
+          - 코인           : 업비트 ticker API
+          - 환율           : open.er-api.com (USD 기준 → USD/KRW, 100JPY/KRW)
+
+          결과는 저장소 루트의 quotes.json 하나로 합쳐 씁니다. 가격/환율이 지난번과
+          같으면 파일을 다시 쓰지 않아 커밋이 쌓이지 않습니다.
+          """
+
+          import json
+          import os
+          import sys
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from datetime import datetime, timedelta, timezone
+
+          KST = timezone(timedelta(hours=9))
+          UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+
+          # 내 계좌(도미노·토스·업비트) + 엄마 계좌(키움) 전체 종목
+          KR_CODES = ["238720", "266160", "278530", "360750", "379810", "438100", "449180", "449190", "466940", "497880"]
+          JP_SYMBOLS = ["2869.T"]
+          US_SYMBOLS = ["TQQQ", "QLD", "SPXL", "SOFR"]
+          CRYPTO_MARKETS = ["KRW-BTC", "KRW-ETH"]
+
+          OUT_PATH = os.environ.get("QUOTES_OUT", "quotes.json")
+
+
+          # --------------------------------------------------------------------- HTTP
+          def get_json(url, tries=3, timeout=15):
+              last = None
+              for i in range(tries):
+                  req = urllib.request.Request(url, headers={
+                      "User-Agent": UA,
+                      "Accept": "application/json,text/plain,*/*",
+                      "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
+                      "Cache-Control": "no-cache",
+                  })
+                  try:
+                      with urllib.request.urlopen(req, timeout=timeout) as res:
+                          raw = res.read().decode("utf-8", "replace")
+                      return json.loads(raw)
+                  except Exception as e:  # noqa: BLE001 — 어떤 실패든 다음 시도로
+                      last = e
+                      if i + 1 < tries:
+                          time.sleep(1.2 * (i + 1))
+              raise RuntimeError(str(last))
+
+
+          def num(v, default=0.0):
+              if v is None:
+                  return default
+              if isinstance(v, (int, float)):
+                  return float(v)
+              s = str(v).replace(",", "").replace("+", "").strip()
+              try:
+                  return float(s)
+              except ValueError:
+                  return default
+
+
+          def round2(v, digits=2):
+              return round(float(v), digits)
+
+
+          def iso_kst(dt=None):
+              return (dt or datetime.now(KST)).astimezone(KST).isoformat(timespec="seconds")
+
+
+          def iso_utc(dt=None):
+              return (dt or datetime.now(KST)).astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+          # ------------------------------------------------------------- 한국 (네이버)
+          def fetch_naver(code):
+              url = "https://polling.finance.naver.com/api/realtime/domestic/stock/" + code
+              j = get_json(url)
+              datas = (j or {}).get("datas") or []
+              if not datas:
+                  raise RuntimeError("naver: empty datas")
+              d = datas[0]
+              price = num(d.get("closePriceRaw") or d.get("closePrice"))
+              if price <= 0:
+                  raise RuntimeError("naver: no price")
+              chg = num(d.get("fluctuationsRatioRaw") or d.get("fluctuationsRatio"))
+              return {
+                  "ticker": code,
+                  "market": "KR",
+                  "currency": "KRW",
+                  "name": d.get("stockName") or "",
+                  "price": price,
+                  "chg": round2(chg),
+                  "source": "naver",
+                  "asOf": d.get("localTradedAt") or iso_kst(),
+              }
+
+
+          # ---------------------------------------------------------------- Yahoo
+          def fetch_yahoo(symbol):
+              url = ("https://query1.finance.yahoo.com/v8/finance/chart/" +
+                     urllib.parse.quote(symbol) + "?interval=1d&range=2d")
+              j = get_json(url)
+              r = ((j or {}).get("chart") or {}).get("result") or []
+              if not r:
+                  raise RuntimeError("yahoo: no result")
+              r = r[0]
+              meta = r.get("meta") or {}
+              price = num(meta.get("regularMarketPrice"))
+              closes = []
+              try:
+                  closes = [c for c in ((r.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
+                            if isinstance(c, (int, float))]
+              except Exception:  # noqa: BLE001
+                  closes = []
+              if price <= 0 and closes:
+                  price = num(closes[-1])
+              if price <= 0:
+                  raise RuntimeError("yahoo: no price")
+              prev = num(meta.get("chartPreviousClose") or meta.get("previousClose"))
+              if prev <= 0 and len(closes) >= 2:
+                  prev = num(closes[-2])
+              chg = ((price - prev) / prev * 100.0) if prev > 0 else num(meta.get("regularMarketChangePercent"))
+              t = meta.get("regularMarketTime")
+              as_of = (datetime.fromtimestamp(int(t), KST).isoformat(timespec="seconds") if t else iso_kst())
+              market = "JP" if symbol.upper().endswith(".T") else ("KR" if symbol.upper().endswith((".KS", ".KQ")) else "US")
+              return {
+                  "ticker": symbol,
+                  "market": market,
+                  "currency": meta.get("currency") or ("JPY" if market == "JP" else "KRW" if market == "KR" else "USD"),
+                  "name": meta.get("shortName") or meta.get("longName") or "",
+                  "price": price,
+                  "chg": round2(chg),
+                  "source": "yahoo",
+                  "asOf": as_of,
+              }
+
+
+          def fetch_kr(code):
+              """네이버 우선, 실패하면 Yahoo(.KS → .KQ)."""
+              try:
+                  return fetch_naver(code)
+              except Exception as e:  # noqa: BLE001
+                  first_err = e
+              for sfx in (".KS", ".KQ"):
+                  try:
+                      q = fetch_yahoo(code + sfx)
+                      q["ticker"] = code
+                      q["market"] = "KR"
+                      q["currency"] = "KRW"
+                      return q
+                  except Exception:  # noqa: BLE001
+                      continue
+              raise RuntimeError("KR 실패: %s" % first_err)
+
+
+          # ------------------------------------------------------------------ 업비트
+          def fetch_upbit(markets):
+              url = "https://api.upbit.com/v1/ticker?markets=" + ",".join(markets)
+              rows = get_json(url)
+              out = {}
+              for r in rows or []:
+                  m = str(r.get("market") or "").upper()
+                  price = num(r.get("trade_price"))
+                  if not m or price <= 0:
+                      continue
+                  ts = r.get("trade_timestamp")
+                  out[m] = {
+                      "ticker": m,
+                      "market": "CRYPTO",
+                      "currency": "KRW",
+                      "name": "",
+                      "price": price,
+                      "chg": round2(num(r.get("signed_change_rate")) * 100.0),
+                      "source": "upbit",
+                      "asOf": datetime.fromtimestamp(ts / 1000.0, KST).isoformat(timespec="seconds") if ts else iso_kst(),
+                  }
+              return out
+
+
+          # -------------------------------------------------------------------- 환율
+          def fetch_fx():
+              j = get_json("https://open.er-api.com/v6/latest/USD")
+              rates = (j or {}).get("rates") or {}
+              krw, jpy = num(rates.get("KRW")), num(rates.get("JPY"))
+              if krw <= 0:
+                  raise RuntimeError("fx: no KRW rate")
+              return {
+                  "usdKrw": round2(krw),
+                  "jpy100Krw": round2(krw / jpy * 100.0) if jpy > 0 else None,
+                  "usdJpy": round2(jpy) if jpy > 0 else None,
+                  "source": "open.er-api.com",
+                  "at": iso_kst(),
+              }
+
+
+          # -------------------------------------------------------------------- 본체
+          def load_prev(path):
+              try:
+                  with open(path, "r", encoding="utf-8") as f:
+                      return json.load(f)
+              except Exception:  # noqa: BLE001
+                  return None
+
+
+          def fingerprint(doc):
+              """가격·등락·환율만 비교(수집 시각 제외)."""
+              q = {}
+              for k, v in (doc.get("quotes") or {}).items():
+                  q[k] = [v.get("price"), v.get("chg"), v.get("source")]
+              fx = doc.get("fx") or {}
+              return {"quotes": q, "fx": [fx.get("usdKrw"), fx.get("jpy100Krw")]}
+
+
+          def main():
+              quotes = {}
+              fails = []
+
+              for code in KR_CODES:
+                  try:
+                      quotes[code] = fetch_kr(code)
+                      print("OK   KR  %-8s %12s %6s%%  %s" % (code, quotes[code]["price"], quotes[code]["chg"], quotes[code]["name"][:26]))
+                  except Exception as e:  # noqa: BLE001
+                      fails.append({"ticker": code, "market": "KR", "reason": str(e)})
+                      print("FAIL KR  %-8s %s" % (code, e))
+
+              for sym in JP_SYMBOLS + US_SYMBOLS:
+                  try:
+                      quotes[sym] = fetch_yahoo(sym)
+                      print("OK   %-3s %-8s %12s %6s%%  %s" % (quotes[sym]["market"], sym, quotes[sym]["price"], quotes[sym]["chg"], quotes[sym]["name"][:26]))
+                  except Exception as e:  # noqa: BLE001
+                      fails.append({"ticker": sym, "market": "JP" if sym.endswith(".T") else "US", "reason": str(e)})
+                      print("FAIL %-3s %-8s %s" % ("JP" if sym.endswith(".T") else "US", sym, e))
+
+              try:
+                  coins = fetch_upbit(CRYPTO_MARKETS)
+                  for m in CRYPTO_MARKETS:
+                      if m in coins:
+                          quotes[m] = coins[m]
+                          print("OK   CR  %-8s %12s %6s%%" % (m, coins[m]["price"], coins[m]["chg"]))
+                      else:
+                          fails.append({"ticker": m, "market": "CRYPTO", "reason": "업비트 응답에 없음"})
+                          print("FAIL CR  %-8s 응답 없음" % m)
+              except Exception as e:  # noqa: BLE001
+                  for m in CRYPTO_MARKETS:
+                      fails.append({"ticker": m, "market": "CRYPTO", "reason": str(e)})
+                  print("FAIL CR  %s" % e)
+
+              try:
+                  fx = fetch_fx()
+                  print("OK   FX  USD/KRW %s · 100JPY/KRW %s" % (fx["usdKrw"], fx["jpy100Krw"]))
+              except Exception as e:  # noqa: BLE001
+                  fx = None
+                  fails.append({"ticker": "FX", "market": "FX", "reason": str(e)})
+                  print("FAIL FX  %s" % e)
+
+              now = datetime.now(KST)
+              doc = {
+                  "schema": 1,
+                  "generatedAt": iso_utc(now),
+                  "generatedAtKst": iso_kst(now),
+                  "atLabel": now.strftime("%m-%d %H:%M"),
+                  "source": "github-actions",
+                  "fx": fx,
+                  "quotes": quotes,
+                  "fail": fails,
+                  "counts": {"requested": len(KR_CODES) + len(JP_SYMBOLS) + len(US_SYMBOLS) + len(CRYPTO_MARKETS),
+                             "ok": len(quotes), "fail": len(fails)},
+              }
+
+              prev = load_prev(OUT_PATH)
+              if prev is not None and fingerprint(prev) == fingerprint(doc):
+                  # 값이 그대로면 파일을 다시 쓰지 않는다(불필요한 커밋 방지). 시각만 갱신.
+                  print("변경 없음 → quotes.json 유지 (기존 기준 %s)" % prev.get("atLabel"))
+                  print("RESULT ok=%d fail=%d unchanged" % (len(quotes), len(fails)))
+                  return 0 if len(quotes) > 0 else 1
+
+              with open(OUT_PATH, "w", encoding="utf-8") as f:
+                  json.dump(doc, f, ensure_ascii=False, indent=2, sort_keys=False)
+                  f.write("\n")
+              print("저장: %s (ok=%d fail=%d)" % (OUT_PATH, len(quotes), len(fails)))
+              print("RESULT ok=%d fail=%d" % (len(quotes), len(fails)))
+              # 전 종목 실패면 워크플로가 실패로 보이게 한다(알림용). 일부 실패는 경고만.
+              requested = doc["counts"]["requested"]
+              return 0 if quotes and len(quotes) >= requested * 0.6 else 1
+
+
+          if __name__ == "__main__":
+              sys.exit(main())
+          PY
+          python3 quotes_collect.py
+
+      - name: quotes.json 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add quotes.json
+          if git diff --cached --quiet -- quotes.json; then
+            echo "변경 없음 — 커밋하지 않습니다."
+            exit 0
+          fi
+          git commit -m "chore(quotes): 시세 자동 갱신 $(date -u '+%Y-%m-%d %H:%M UTC')"
+          git push
