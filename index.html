@@ -234,6 +234,55 @@ a { color: var(--sky); text-decoration: none; }
 .save-pill.is-error { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
 .save-pill.is-error i { background: #ef4444; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16); }
 
+/* --------------------------------------------------- 시세 · 동기화 상태 */
+.sync-state { font-size: 11px; min-width: 0; }
+.sync-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--muted-2);
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 38, 0.7);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+}
+.sync-pill:hover { color: #cbd5e1; border-color: #3b4a63; }
+.sync-pill i { width: 6px; height: 6px; border-radius: 50%; background: #64748b; }
+.sync-pill.is-on { color: #bae6fd; border-color: rgba(56, 189, 248, 0.35); }
+.sync-pill.is-on i { background: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16); }
+.sync-pill.is-busy { color: #fde68a; border-color: rgba(245, 158, 11, 0.35); }
+.sync-pill.is-busy i { background: #fbbf24; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16); }
+.sync-pill.is-error { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+.sync-pill.is-error i { background: #ef4444; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16); }
+.btn.is-busy { opacity: 0.65; pointer-events: none; }
+.btn.is-busy .ic { animation: pdspin 1s linear infinite; }
+@keyframes pdspin { to { transform: rotate(360deg); } }
+
+/* --------------------------------------------------------------- 동기화 모달 */
+.sync-box { display: grid; gap: 7px; margin-bottom: 12px; }
+.sync-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: 12px; padding: 8px 11px; border-radius: 10px;
+  background: rgba(15, 23, 38, 0.6); border: 1px solid var(--border);
+}
+.sync-row span { color: var(--muted-2); flex: none; }
+.sync-row b { color: #e2e8f0; font-weight: 650; text-align: right; word-break: break-all; }
+.sync-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.sync-sec { border-top: 1px solid rgba(30, 41, 59, 0.8); margin-top: 14px; padding-top: 12px; }
+.sync-sec h3 { font-size: 12.5px; font-weight: 700; color: #e2e8f0; margin-bottom: 4px; }
+.sync-desc { font-size: 10.5px; color: var(--muted-2); line-height: 1.55; margin-bottom: 9px; }
+.sync-desc code { background: rgba(148, 163, 184, 0.1); padding: 1px 4px; border-radius: 4px; font-size: 10px; }
+.sync-check { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--text-2); margin-top: 4px; }
+.sync-check input { width: 15px; height: 15px; accent-color: #38bdf8; }
+.sync-link-row { display: flex; gap: 6px; align-items: center; }
+.sync-link-row input {
+  flex: 1 1 auto; min-width: 0; height: 34px; padding: 0 9px;
+  border-radius: 9px; border: 1px solid #22314a; background: #0a111d;
+  color: #cbd5e1; font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.sync-link-row input:focus { outline: none; border-color: rgba(56, 189, 248, 0.6); }
+
 /* -------------------------------------------------------------------- 본문 */
 .main {
   max-width: 1500px;
@@ -1030,8 +1079,20 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   'use strict';
   var PD = (window.PD = window.PD || {});
 
-  PD.STORAGE_KEY = 'pickle_asset_dashboard_v1';
   PD.SCHEMA = 1;
+
+  /* ------------------------------------------------------------- 프로필 키
+     ?p=mom 처럼 주소에 p 값을 주면 저장 공간을 계좌별로 나눕니다.
+     같은 사이트에서 내 계좌(?p 없음)와 다른 계좌(?p=mom)가 섞이지 않아요. */
+  PD.profile = (function () {
+    var m = /[?&]p=([^&#]*)/.exec(String((window.location && window.location.search) || ''));
+    var raw = m ? decodeURIComponent(m[1]) : '';
+    return /^[A-Za-z0-9_-]{1,32}$/.test(raw) ? raw.toLowerCase() : '';
+  })();
+  PD.keySuffix = PD.profile ? '_' + PD.profile : '';
+  PD.STORAGE_KEY = 'pickle_asset_dashboard_v1' + PD.keySuffix;
+  PD.SYNC_KEY = 'pickle_asset_sync_cfg_v1' + PD.keySuffix;
+  PD.QUOTES_KEY = 'pickle_asset_quotes_v1' + PD.keySuffix;
 
   PD.TAGS = ['성장', '배당', '현금', '크립토', '기타'];
   PD.TAG_COLOR = {
@@ -1844,6 +1905,8 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       download: '<path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M5 19h14"/>',
       upload: '<path d="M12 15V5m0 0 4 4m-4-4L8 9"/><path d="M5 19h14"/>',
       refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>',
+      sync: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15"/><path d="M4 20v-5h5"/>',
+      link: '<path d="M10 13.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M14 10.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/>',
       search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
       close: '<path d="M6 6l12 12M18 6 6 18"/>',
       trash: '<path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13"/>',
@@ -1855,7 +1918,33 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   }
   ui.icon = icon;
 
+  /* ------------------------------------------------- 동기화 상태 배지 */
+  function syncPill(u) {
+    var c = PD.sync.cfg();
+    var connected = !!(c.enabled && c.token && c.gistId);
+    var st = (u && u.sync) || {};
+    var cls = 'sync-pill';
+    var text = '동기화 꺼짐';
+    if (connected) {
+      if (st.busy) { cls += ' is-busy'; text = '동기화 중…'; }
+      else if (st.error) { cls += ' is-error'; text = '동기화 오류'; }
+      else { cls += ' is-on'; text = st.text || '동기화 켜짐'; }
+    } else if (c.token) {
+      text = '연결 필요';
+    }
+    return '<button type="button" class="' + cls + '" data-action="open-sync" aria-label="동기화 설정 열기"><i></i>' + esc(text) + '</button>';
+  }
+  ui.syncPill = syncPill;
+
   /* ---------------------------------------------------------------- 헤더 */
+  /* 마지막으로 받아 둔 시세의 기준 시각(자동 수집본이면 그 파일의 시각). */
+  function quoteStamp() {
+    try {
+      var info = JSON.parse(window.localStorage.getItem(PD.QUOTES_KEY) || '{}');
+      return (info && info.asOf) ? String(info.asOf) : '';
+    } catch (e) { return ''; }
+  }
+
   function header(state, c, u) {
     var accounts = c.byAccount.length;
     var saveText = u.saveError
@@ -1869,7 +1958,9 @@ table.holdings tfoot td:first-child { color: var(--muted); }
             '<div class="brand-mark">' + icon('chart') + '</div>' +
             '<div class="brand-text">' +
               '<input id="app-title" class="app-title" value="' + esc(state.title) + '" aria-label="포트폴리오 제목" maxlength="60" spellcheck="false">' +
-              '<div class="brand-sub">기준 ' + fmt.dateTime(Date.now()) + ' · 계좌 ' + accounts + '개 · 종목 ' + state.holdings.length + '개</div>' +
+              '<div class="brand-sub">기준 ' + fmt.dateTime(Date.now()) + ' · 계좌 ' + accounts + '개 · 종목 ' + state.holdings.length + '개' +
+                (PD.profile ? ' · <b>' + esc(PD.profile) + '</b> 프로필' : '') +
+                (quoteStamp() ? ' · 시세 ' + esc(quoteStamp()) : '') + '</div>' +
             '</div>' +
           '</div>' +
           '<div class="topbar-right">' +
@@ -1884,7 +1975,9 @@ table.holdings tfoot td:first-child { color: var(--muted); }
             '<div class="actions">' +
               '<button type="button" class="btn btn-primary" data-action="add-holding">' + icon('plus') + '종목 추가</button>' +
               '<button type="button" class="btn" data-action="add-month">' + icon('calendar') + '월별 기록</button>' +
+              '<button type="button" class="btn' + (u && u.quotesBusy ? ' is-busy' : '') + '" data-action="refresh-quotes">' + icon('refresh') + (u && u.quotesBusy ? '조회 중…' : '시세 새로고침') + '</button>' +
               '<button type="button" class="btn" data-action="price-helper">' + icon('sparkle') + '시세 도우미</button>' +
+              '<button type="button" class="btn" data-action="open-sync">' + icon('sync') + '동기화</button>' +
               '<div class="btn-group">' +
                 '<span class="btn-group-label">데이터</span>' +
                 '<button type="button" class="btn icon-only" data-action="export" title="JSON 내보내기" aria-label="JSON 내보내기">' + icon('download') + '</button>' +
@@ -1893,6 +1986,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
               '</div>' +
             '</div>' +
             '<div class="save-state">' + saveText + '</div>' +
+            '<div class="sync-state">' + syncPill(u) + '</div>' +
           '</div>' +
         '</div>' +
       '</header>';
@@ -2197,8 +2291,10 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     return header(state, c, u) + '<main class="main">' + banner(state) + kpiCards(state, c) + donutCards(state, c) + trendCard(state, c) +
       accountAndTreemap(state, c, u) + holderTable(state, c, u) +
       '<footer class="foot">' +
-        '<p><b>기록은 이 브라우저에 자동 저장됩니다.</b> localStorage 키 <code>pickle_asset_dashboard_v1</code> · 다른 기기나 브라우저로 옮길 때는 상단의 내보내기(JSON) / 가져오기 버튼을 쓰세요.</p>' +
-        '<p class="foot-dim">시세를 자동으로 가져오지는 않아요. 현재가·등락률을 바꾸려면 시세 도우미나 종목 수정을 이용하세요. 배당·수익률은 입력값 기준 추정치입니다.</p>' +
+        '<p><b>기록은 이 브라우저에 자동 저장됩니다.</b> localStorage 키 <code>' + esc(PD.STORAGE_KEY) + '</code>' +
+          (PD.profile ? ' (프로필 <b>' + esc(PD.profile) + '</b>)' : '') +
+          ' · 다른 기기나 브라우저로 옮길 때는 상단의 내보내기(JSON) / 가져오기, 또는 <b>동기화</b> 버튼을 쓰세요.</p>' +
+        '<p class="foot-dim">상단 <b>시세 새로고침</b>은 환율·크립토·주식/ETF 시세를 공개 API로 조회해 채웁니다(1분 쿨타임). 조회가 막히면 시세 도우미로 직접 입력하세요. 배당·수익률은 입력값 기준 추정치입니다.</p>' +
       '</footer>' +
       '</main>';
   };
@@ -2257,6 +2353,520 @@ table.holdings tfoot td:first-child { color: var(--muted); }
 })();
 
 /* =========================================================================
+   live.js — 실시간 시세(환율 · 크립토 · 주식/ETF) · Gist 동기화 · 공유 링크
+   ========================================================================= */
+(function () {
+  'use strict';
+  var PD = window.PD;
+
+  /* ------------------------------------------------------------- 네트워크 */
+  function fetchText(url, ms) {
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = null;
+    if (ctrl) timer = setTimeout(function () { try { ctrl.abort(); } catch (e) { /* noop */ } }, ms || 8000);
+    var opts = { cache: 'no-store', credentials: 'omit', mode: 'cors' };
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function (res) {
+      if (timer) clearTimeout(timer);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.text();
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+  function getJSON(url, ms) {
+    return fetchText(url, ms).then(function (t) { return JSON.parse(t); });
+  }
+
+  /* CORS 프록시 대체 경로 (직접 호출이 막힐 때 순서대로 시도) */
+  var PROXIES = [
+    function (u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
+    function (u) { return 'https://test.cors.workers.dev/?' + u; },
+    function (u) { return 'https://corsproxy.io/?url=' + encodeURIComponent(u); },
+    function (u) { return 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u); }
+  ];
+  function proxyUrls(u) {
+    return PROXIES.map(function (p) {
+      try { return p(u); } catch (e) { return null; }
+    }).filter(Boolean);
+  }
+
+  /* 주소 목록을 순서대로 시도해서 처음 성공한 파싱 결과를 돌려줍니다. */
+  function firstOK(urls, parse, ms, alive) {
+    var i = 0;
+    function next() {
+      if (alive && !alive()) return Promise.reject(new Error('시간 초과'));
+      if (i >= urls.length) return Promise.reject(new Error('모든 경로 실패'));
+      var u = urls[i++];
+      return getJSON(u, ms).then(function (j) {
+        var v = parse(j);
+        if (v == null) throw new Error('형식이 달라요');
+        return v;
+      }).catch(function () { return next(); });
+    }
+    return next();
+  }
+  function deadline(ms) {
+    var end = Date.now() + ms;
+    return function () { return Date.now() < end; };
+  }
+  function mapLimit(list, limit, fn) {
+    var out = new Array(list.length);
+    var idx = 0;
+    function worker() {
+      if (idx >= list.length) return Promise.resolve();
+      var i = idx++;
+      return Promise.resolve().then(function () { return fn(list[i], i); }).then(function (v) {
+        out[i] = v;
+        return worker();
+      });
+    }
+    var runners = [];
+    for (var k = 0; k < Math.min(limit, list.length); k++) runners.push(worker());
+    return Promise.all(runners).then(function () { return out; });
+  }
+
+  /* ------------------------------------------------------------------ 환율 */
+  function parseErApi(j) {
+    if (!j || !j.rates || !j.rates.KRW) return null;
+    var krw = PD.num(j.rates.KRW);
+    var jpy = PD.num(j.rates.JPY);
+    if (!(krw > 0)) return null;
+    return {
+      usdKrw: PD.round(krw, 2),
+      jpy100Krw: jpy > 0 ? PD.round((krw / jpy) * 100, 2) : null,
+      source: 'open.er-api.com'
+    };
+  }
+  function parseFrankfurter(j) {
+    if (!j || !j.rates || !j.rates.KRW) return null;
+    var krw = PD.num(j.rates.KRW);
+    var jpy = PD.num(j.rates.JPY);
+    if (!(krw > 0)) return null;
+    return {
+      usdKrw: PD.round(krw, 2),
+      jpy100Krw: jpy > 0 ? PD.round((krw / jpy) * 100, 2) : null,
+      source: 'frankfurter'
+    };
+  }
+  function fetchFx(alive) {
+    var er = 'https://open.er-api.com/v6/latest/USD';
+    var chainA = [er].concat(proxyUrls(er));
+    return firstOK(chainA, parseErApi, 8000, alive).catch(function () {
+      var fr = 'https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW,JPY';
+      return firstOK([fr].concat(proxyUrls(fr)), parseFrankfurter, 8000, alive);
+    });
+  }
+
+  /* ---------------------------------------------------------------- 크립토 */
+  var GECKO = {
+    BTC: 'bitcoin', ETH: 'ethereum', XRP: 'ripple', SOL: 'solana', DOGE: 'dogecoin', ADA: 'cardano',
+    AVAX: 'avalanche-2', DOT: 'polkadot', LINK: 'chainlink', TRX: 'tron', MATIC: 'matic-network',
+    TON: 'the-open-network', SUI: 'sui', APT: 'aptos', BNB: 'binancecoin', USDT: 'tether',
+    USDC: 'usd-coin', ATOM: 'cosmos', NEAR: 'near', SHIB: 'shiba-inu', ETC: 'ethereum-classic',
+    BCH: 'bitcoin-cash', ALGO: 'algorand', XLM: 'stellar', ARB: 'arbitrum', OP: 'optimism',
+    SEI: 'sei-network', INJ: 'injective-protocol'
+  };
+  function cryptoMarket(ticker) {
+    var s = String(ticker || '').trim().toUpperCase();
+    if (!s) return '';
+    return s.indexOf('-') >= 0 ? s : 'KRW-' + s;
+  }
+  function coinCode(ticker) {
+    return String(ticker || '').trim().toUpperCase().replace(/^KRW-/, '').replace(/^BTC-/, '');
+  }
+
+  function fetchCryptoUpbit(list, alive) {
+    var groups = {};
+    var markets = [];
+    list.forEach(function (h) {
+      var m = cryptoMarket(h.ticker);
+      if (!m) return;
+      if (!groups[m]) { groups[m] = []; markets.push(m); }
+      groups[m].push(h);
+    });
+    if (!markets.length) return Promise.resolve({ quotes: [], fail: [] });
+    var url = 'https://api.upbit.com/v1/ticker?markets=' + encodeURIComponent(markets.join(','));
+    return firstOK([url].concat(proxyUrls(url)), function (j) {
+      return (Array.isArray(j) && j.length) ? j : null;
+    }, 8000, alive).then(function (rows) {
+      var quotes = [], fail = [], seen = {};
+      rows.forEach(function (r) {
+        var m = String(r.market || '').toUpperCase();
+        seen[m] = 1;
+        (groups[m] || []).forEach(function (h) {
+          quotes.push({ h: h, price: PD.num(r.trade_price), chg: PD.round(PD.num(r.signed_change_rate) * 100, 2), source: 'upbit' });
+        });
+      });
+      markets.forEach(function (m) {
+        if (seen[m]) return;
+        fail.push({ h: groups[m][0], reason: '업비트에 없는 마켓' });
+      });
+      return { quotes: quotes, fail: fail };
+    });
+  }
+
+  function fetchCryptoGecko(list, alive) {
+    var ids = [], map = {};
+    list.forEach(function (h) {
+      var id = GECKO[coinCode(h.ticker)];
+      if (!id) return;
+      if (!map[id]) { map[id] = []; ids.push(id); }
+      map[id].push(h);
+    });
+    if (!ids.length) {
+      return Promise.resolve({ quotes: [], fail: list.map(function (h) { return { h: h, reason: '코인 이름을 몰라요' }; }) });
+    }
+    var url = 'https://api.coingecko.com/api/v3/simple/price?ids=' + encodeURIComponent(ids.join(',')) + '&vs_currencies=krw&include_24hr_change=true';
+    return firstOK([url].concat(proxyUrls(url)), function (j) {
+      return (j && typeof j === 'object') ? j : null;
+    }, 8000, alive).then(function (j) {
+      var quotes = [], fail = [];
+      list.forEach(function (h) {
+        var id = GECKO[coinCode(h.ticker)];
+        var row = id ? j[id] : null;
+        if (!row || !(PD.num(row.krw) > 0)) { fail.push({ h: h, reason: '시세 없음' }); return; }
+        quotes.push({ h: h, price: PD.num(row.krw), chg: PD.round(PD.num(row.krw_24h_change), 2), source: 'coingecko' });
+      });
+      return { quotes: quotes, fail: fail };
+    });
+  }
+
+  /* ------------------------------------------------------- 주식 · ETF (Yahoo) */
+  function parseYahoo(j) {
+    var r = j && j.chart && j.chart.result && j.chart.result[0];
+    if (!r) return null;
+    var meta = r.meta || {};
+    var q = (r.indicators && r.indicators.quote && r.indicators.quote[0]) || {};
+    var closes = (q.close || []).filter(function (v) { return typeof v === 'number' && isFinite(v); });
+    var price = PD.num(meta.regularMarketPrice, 0);
+    if (!(price > 0) && closes.length) price = closes[closes.length - 1];
+    if (!(price > 0)) return null;
+    var prev = PD.num(meta.chartPreviousClose || meta.previousClose, 0);
+    if (!(prev > 0) && closes.length >= 2) prev = closes[closes.length - 2];
+    var chg = prev > 0 ? PD.round(((price - prev) / prev) * 100, 2) : null;
+    return { price: price, chg: chg, currency: meta.currency || '', symbol: meta.symbol || '' };
+  }
+  /* Yahoo 직접 호출이 CORS로 막혔는지 기억합니다(막히면 프록시만 사용). */
+  var directBlocked = false;
+
+  function yahooAttempts(symbol) {
+    var path = '/v8/finance/chart/' + encodeURIComponent(symbol) + '?interval=1d&range=2d';
+    var primary = 'https://query1.finance.yahoo.com' + path;
+    var list = [];
+    if (!directBlocked) {
+      list.push(primary, 'https://query2.finance.yahoo.com' + path);
+    }
+    proxyUrls(primary).forEach(function (u, idx) {
+      list.push(u);
+      list.push(u); /* 프록시가 한 번씩 실패할 때가 있어 한 번 더 */
+      if (idx === 0) list.push(u); /* 첫 프록시는 세 번까지 */
+    });
+    return list;
+  }
+  function symbolAttempts(h) {
+    var t = String(h.ticker || '').trim().toUpperCase();
+    if (!t) return [];
+    if (h.market === 'KR') {
+      if (/^\d{6}$/.test(t)) return [t + '.KS', t + '.KQ'];
+      if (/^\d{6}\.(KS|KQ)$/.test(t)) return [t];
+      return [t];
+    }
+    if (h.market === 'JP') return [/\.T$/.test(t) ? t : t + '.T'];
+    return [t];
+  }
+  function fetchEquity(h, alive) {
+    var syms = symbolAttempts(h);
+    if (!syms.length) return Promise.reject(new Error('티커 없음'));
+    var i = 0;
+    var directFail = 0;
+    function next() {
+      if (alive && !alive()) return Promise.reject(new Error('시간 초과'));
+      if (i >= syms.length) return Promise.reject(new Error('티커를 못 찾았어요'));
+      var s = syms[i++];
+      return firstOK(yahooAttempts(s), parseYahoo, 7000, alive).then(function (q) {
+        q.symbol = s;
+        return q;
+      }).catch(function () {
+        directFail += 2;
+        if (directFail >= 2) directBlocked = true;
+        return next();
+      });
+    }
+    return next();
+  }
+
+  /* ------------------------------------------- 자동 수집 quotes.json (CORS 없음)
+     GitHub Actions가 30분마다 저장소 루트의 quotes.json 을 새로 씁니다.
+     같은 도메인의 파일이라 프록시 없이 그대로 읽을 수 있어요. */
+  var STATIC_QUOTES_URL = './quotes.json';
+
+  /* 보유 종목 표기를 여러 모양으로 맞춰 봅니다(대소문자, .KS/.KQ/.T, KRW- 접두사). */
+  function quoteKeys(h) {
+    var t = String(h.ticker || '').trim().toUpperCase();
+    if (!t) return [];
+    var out = [t];
+    var base = t.replace(/\.(KS|KQ|T)$/, '');
+    if (base !== t) out.push(base);
+    if (h.market === 'CRYPTO') {
+      var code = t.replace(/^(KRW|BTC|USDT)-/, '');
+      out.push('KRW-' + code, code);
+    }
+    if (/^\d{6}$/.test(t)) out.push(t + '.KS', t + '.KQ');
+    if (h.market === 'JP') out.push(base + '.T');
+    return out;
+  }
+  /* quotes.json의 키를 대문자로 통일해 둡니다(티커 대소문자 차이 흡수). */
+  function normQuoteMap(raw) {
+    var out = {};
+    Object.keys(raw || {}).forEach(function (k) {
+      var row = raw[k];
+      if (row && typeof row === 'object') out[String(k).trim().toUpperCase()] = row;
+    });
+    return out;
+  }
+  function staticPrice(map, h) {
+    var keys = quoteKeys(h);
+    for (var i = 0; i < keys.length; i++) {
+      var row = map[keys[i]];
+      if (row && PD.num(row.price) > 0) return row;
+    }
+    return null;
+  }
+  function fetchStaticQuotes() {
+    return getJSON(STATIC_QUOTES_URL + '?t=' + Date.now(), 9000).then(function (j) {
+      if (!j || typeof j !== 'object' || !j.quotes || typeof j.quotes !== 'object') {
+        throw new Error('quotes.json 형식이 달라요');
+      }
+      return j;
+    });
+  }
+
+  /* ------------------------------------------------------------- 시세 새로고침 */
+  PD.quotes = {
+    lastInfo: function () {
+      try {
+        var j = JSON.parse(window.localStorage.getItem(PD.QUOTES_KEY) || '{}');
+        return (j && typeof j === 'object') ? j : {};
+      } catch (e) { return {}; }
+    },
+    lastRunAt: function () {
+      return PD.num(PD.quotes.lastInfo().at);
+    },
+    cooldownLeft: function () {
+      var left = 60 - Math.floor((Date.now() - PD.quotes.lastRunAt()) / 1000);
+      return left > 0 && PD.quotes.lastRunAt() ? left : 0;
+    },
+    markRun: function (info) {
+      try { window.localStorage.setItem(PD.QUOTES_KEY, JSON.stringify(info)); } catch (e) { /* noop */ }
+    },
+    /* state의 종목·환율을 갱신해 요약을 돌려줍니다(저장은 호출한 쪽에서).
+       1) 같은 도메인의 quotes.json(자동 수집본)을 가장 먼저 읽어 보유 종목·환율을 채우고
+       2) 거기에 없는 종목만 업비트·Yahoo·환율 API로 직접 조회합니다. */
+    refresh: function (state) {
+      directBlocked = false;
+      var all = state.holdings.filter(function (h) {
+        return h.kind !== 'cash' && String(h.ticker || '').trim();
+      });
+
+      return fetchStaticQuotes().then(function (doc) { return doc; }, function () { return null; }).then(function (doc) {
+        var alive = deadline(32000);
+        var map = normQuoteMap(doc && doc.quotes);
+        var summary = {
+          at: Date.now(),
+          fx: null,
+          quotes: [],
+          fail: [],
+          fromFile: !!doc,
+          staticCount: 0,
+          liveCount: 0,
+          asOf: (doc && (doc.atLabel || doc.generatedAtKst)) || ''
+        };
+        if (doc && doc.fx && PD.num(doc.fx.usdKrw) > 0) {
+          summary.fx = {
+            usdKrw: PD.num(doc.fx.usdKrw),
+            jpy100Krw: PD.num(doc.fx.jpy100Krw) > 0 ? PD.num(doc.fx.jpy100Krw) : null,
+            source: doc.fx.source || 'quotes.json'
+          };
+        }
+
+        var rest = [];
+        all.forEach(function (h) {
+          var row = staticPrice(map, h);
+          if (!row) { rest.push(h); return; }
+          summary.quotes.push({
+            id: h.id, name: h.name, ticker: h.ticker,
+            price: PD.num(row.price),
+            chg: (row.chg == null || row.chg === '') ? null : PD.num(row.chg),
+            source: row.source || 'quotes.json',
+            static: true
+          });
+          summary.staticCount++;
+        });
+
+        var coins = rest.filter(function (h) { return h.market === 'CRYPTO'; });
+        var stocks = rest.filter(function (h) { return h.market !== 'CRYPTO'; });
+
+        var fxP = summary.fx
+          ? Promise.resolve({ ok: true, fx: summary.fx })
+          : fetchFx(alive).then(function (fx) { return { ok: true, fx: fx }; }, function () { return { ok: false }; });
+        var coinP = coins.length
+          ? fetchCryptoUpbit(coins, alive).catch(function () { return fetchCryptoGecko(coins, alive); }).catch(function () {
+            return { quotes: [], fail: coins.map(function (h) { return { h: h, reason: '조회 실패' }; }) };
+          })
+          : Promise.resolve({ quotes: [], fail: [] });
+        var stockP = mapLimit(stocks, 3, function (h) {
+          return fetchEquity(h, alive).then(function (q) {
+            return { ok: true, h: h, q: q };
+          }, function (err) {
+            return { ok: false, h: h, reason: (err && err.message) || '조회 실패' };
+          });
+        });
+
+        return Promise.all([fxP, coinP, stockP]).then(function (res) {
+          var fxRes = res[0], coinRes = res[1], stockRes = res[2];
+          if (!summary.fx && fxRes.ok && fxRes.fx) summary.fx = fxRes.fx;
+          coinRes.quotes.forEach(function (q) {
+            summary.quotes.push({ id: q.h.id, name: q.h.name, ticker: q.h.ticker, price: q.price, chg: q.chg, source: q.source, static: false });
+            summary.liveCount++;
+          });
+          coinRes.fail.forEach(function (f) { summary.fail.push({ id: f.h.id, name: f.h.name, ticker: f.h.ticker, reason: f.reason }); });
+          stockRes.forEach(function (r) {
+            if (!r) return;
+            if (!r.ok) { summary.fail.push({ id: r.h.id, name: r.h.name, ticker: r.h.ticker, reason: r.reason }); return; }
+            summary.quotes.push({ id: r.h.id, name: r.h.name, ticker: r.h.ticker, price: r.q.price, chg: r.q.chg, source: 'yahoo', symbol: r.q.symbol, static: false });
+            summary.liveCount++;
+          });
+          return summary;
+        });
+      });
+    }
+  };
+
+  /* ------------------------------------------------------- GitHub Gist 동기화 */
+  var GIST_FILE = 'portfolio-dashboard.json';
+  var GIST_DESC = 'pickle asset dashboard sync';
+
+  PD.sync = {
+    FILE: GIST_FILE,
+    cfg: function () {
+      try {
+        var c = JSON.parse(window.localStorage.getItem(PD.SYNC_KEY) || '{}');
+        return (c && typeof c === 'object') ? c : {};
+      } catch (e) { return {}; }
+    },
+    saveCfg: function (c) {
+      try { window.localStorage.setItem(PD.SYNC_KEY, JSON.stringify(c)); return true; }
+      catch (e) { return false; }
+    },
+    clear: function () {
+      try { window.localStorage.removeItem(PD.SYNC_KEY); } catch (e) { /* noop */ }
+    },
+    api: function (method, path, token, body) {
+      var opts = {
+        method: method,
+        headers: {
+          Authorization: 'Bearer ' + token,
+          Accept: 'application/vnd.github+json'
+        },
+        cache: 'no-store'
+      };
+      if (body) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+      return fetch('https://api.github.com' + path, opts).then(function (res) {
+        return res.text().then(function (t) {
+          var j = null;
+          try { j = t ? JSON.parse(t) : null; } catch (e) { /* noop */ }
+          if (!res.ok) {
+            var msg = (j && j.message) || ('HTTP ' + res.status);
+            if (res.status === 401) msg = '토큰이 올바르지 않아요 (401)';
+            if (res.status === 403) msg = '권한이 없어요 — 토큰에 gist 권한이 필요해요 (403)';
+            if (res.status === 404) msg = 'Gist를 찾을 수 없어요 (404)';
+            throw new Error(msg);
+          }
+          return j;
+        });
+      });
+    },
+    /* Gist에서 데이터 문자열을 읽습니다. */
+    pull: function (c) {
+      if (!c || !c.token || !c.gistId) return Promise.reject(new Error('Gist 설정이 없어요'));
+      return PD.sync.api('GET', '/gists/' + encodeURIComponent(c.gistId), c.token).then(function (g) {
+        var f = g && g.files && g.files[GIST_FILE];
+        if (!f) throw new Error('Gist에 데이터 파일이 없어요');
+        if (f.truncated && f.raw_url) {
+          return fetch(f.raw_url, { cache: 'no-store' }).then(function (r) { return r.text(); });
+        }
+        return f.content || '';
+      });
+    },
+    /* Gist에 데이터를 씁니다. gistId가 없으면 Secret Gist를 새로 만들고 id를 돌려줍니다. */
+    push: function (c, content) {
+      if (!c || !c.token) return Promise.reject(new Error('토큰이 없어요'));
+      if (c.gistId) {
+        var files = {};
+        files[GIST_FILE] = { content: content };
+        return PD.sync.api('PATCH', '/gists/' + encodeURIComponent(c.gistId), c.token, {
+          description: GIST_DESC,
+          files: files
+        }).then(function (g) { return g.id; });
+      }
+      var nf = {};
+      nf[GIST_FILE] = { content: content };
+      return PD.sync.api('POST', '/gists', c.token, {
+        description: GIST_DESC,
+        public: false,
+        files: nf
+      }).then(function (g) {
+        if (!g || !g.id) throw new Error('Gist를 만들지 못했어요');
+        return g.id;
+      });
+    }
+  };
+
+  /* ------------------------------------------------------- 공유 링크 · 클립보드 */
+  PD.importLink = function (state) {
+    var json = JSON.stringify(state);
+    var bin = '';
+    if (typeof TextEncoder !== 'undefined') {
+      var bytes = new TextEncoder().encode(json);
+      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    } else {
+      bin = unescape(encodeURIComponent(json));
+    }
+    var b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    var base = String(window.location.href || '').split('#')[0];
+    return base + '#import=' + b64;
+  };
+  PD.copyText = function (text) {
+    function legacy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.left = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try { ta.setSelectionRange(0, text.length); } catch (e) { /* noop */ }
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return !!ok;
+      } catch (e) { return false; }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacy(); });
+    }
+    return Promise.resolve(legacy());
+  };
+})();
+
+/* =========================================================================
    app.js — 상태 · 이벤트 · 모달 · 저장
    ========================================================================= */
 (function () {
@@ -2280,9 +2890,14 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     sortDir: -1,
     savedAt: state.updatedAt,
     saveError: null,
-    refocusSearch: false
+    refocusSearch: false,
+    quotesBusy: false,
+    sync: { busy: false, error: false, text: '' }
   };
   var saveTimer = null;
+  var hadLocalData = !!stored;
+  var suppressPush = false;
+  var syncPushTimer = null;
 
   var calc = PD.calc(state);
 
@@ -2290,6 +2905,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   function saveSoon() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () { saveNow(); }, 250);
+    if (!suppressPush) scheduleGistPush();
   }
   function saveNow() {
     clearTimeout(saveTimer);
@@ -2338,11 +2954,11 @@ table.holdings tfoot td:first-child { color: var(--muted); }
 
   /* ---------------------------------------------------------------- 토스트 */
   var toastTimer = null;
-  function toast(msg, kind) {
+  function toast(msg, kind, ms) {
     toastRoot.innerHTML = '<div class="toast ' + (kind || '') + '">' + PD.charts.esc(msg) + '</div>';
     toastRoot.classList.add('is-on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastRoot.classList.remove('is-on'); }, 2600);
+    toastTimer = setTimeout(function () { toastRoot.classList.remove('is-on'); }, ms || 2600);
   }
 
   /* ---------------------------------------------------------------- 모달 */
@@ -2639,11 +3255,247 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       '<button type="button" class="btn btn-primary" data-action="apply-prices">모두 적용</button>'));
   }
 
+  /* ----------------------------------------------------------- 시세 새로고침 */
+  function refreshQuotes() {
+    var btn = document.querySelector('[data-action="refresh-quotes"]');
+    if (ui.quotesBusy) { toast('지금 시세를 가져오고 있어요…', '', 2200); return; }
+    var left = PD.quotes.cooldownLeft();
+    if (left > 0) {
+      toast('방금 업데이트했어요 (' + left + '초 후 재조회)', 'warn', 3400);
+      return;
+    }
+    ui.quotesBusy = true;
+    if (btn) {
+      btn.classList.add('is-busy');
+      btn.innerHTML = PD.ui.icon('refresh') + '조회 중…';
+    }
+    PD.quotes.refresh(state).then(function (s) {
+      var applied = 0;
+      if (s.fx) {
+        if (s.fx.usdKrw > 0) state.fx.usdKrw = s.fx.usdKrw;
+        if (s.fx.jpy100Krw > 0) state.fx.jpy100Krw = s.fx.jpy100Krw;
+      }
+      s.quotes.forEach(function (q) {
+        var h = state.holdings.filter(function (x) { return x.id === q.id; })[0];
+        if (!h) return;
+        if (q.price > 0) { h.price = PD.round(q.price, q.price < 10 ? 4 : 2); applied++; }
+        if (q.chg != null) h.chg = q.chg;
+      });
+      PD.quotes.markRun({ at: Date.now(), ok: applied, fail: s.fail.length, asOf: s.asOf || '', fromFile: !!s.fromFile });
+      ui.quotesAsOf = s.asOf || '';
+      commit();
+
+      var msg;
+      if (!applied && !s.fx) {
+        var why = s.fail.length ? s.fail[0].reason : '네트워크 차단';
+        toast('시세를 못 가져왔어요 (' + why + ') · 시세 도우미로 직접 넣을 수 있어요', 'warn', 6000);
+        return;
+      }
+      msg = '시세 갱신: ' + applied + '종목' + (s.fx ? ' + 환율(' + fmtWon(s.fx.usdKrw) + '원/$)' : '') + ' 성공';
+      if (s.fromFile && s.staticCount) msg += ' · 자동 수집 기준 ' + (s.asOf || '확인 불가');
+      if (s.liveCount) msg += ' · 직접 조회 ' + s.liveCount + '개';
+      if (s.fail.length) {
+        var names = s.fail.slice(0, 3).map(function (f) { return f.name || f.ticker; }).join(', ');
+        msg += ' · 실패 ' + s.fail.length + '개: ' + names + (s.fail.length > 3 ? ' 외' : '');
+      }
+      toast(msg, s.fail.length ? 'warn' : '', 6500);
+    }).catch(function (e) {
+      toast('시세 조회 중 오류: ' + ((e && e.message) || '알 수 없음'), 'warn', 5000);
+    }).then(function () {
+      ui.quotesBusy = false;
+      var b = document.querySelector('[data-action="refresh-quotes"]');
+      if (b) { b.classList.remove('is-busy'); b.innerHTML = PD.ui.icon('refresh') + '시세 새로고침'; }
+    });
+  }
+  function fmtWon(n) {
+    return PD.num(n).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+  }
+
+  /* --------------------------------------------------------------- 동기화 UI */
+  function paintSync() {
+    var box = document.querySelector('.sync-state');
+    if (!box) return;
+    box.innerHTML = PD.ui.syncPill(ui);
+  }
+
+  function scheduleGistPush() {
+    var c = PD.sync.cfg();
+    if (!c.enabled || !c.token || !c.gistId) return;
+    if (c.autoPush === false) return;
+    clearTimeout(syncPushTimer);
+    syncPushTimer = setTimeout(function () { pushNow(true); }, 1500);
+  }
+
+  function pushNow(silent) {
+    var c = PD.sync.cfg();
+    if (!c.enabled || !c.token) {
+      if (!silent) toast('먼저 동기화를 연결해 주세요.', 'warn');
+      return Promise.resolve(false);
+    }
+    ui.sync.busy = true; ui.sync.error = false; paintSync();
+    return PD.sync.push(c, JSON.stringify(state)).then(function (id) {
+      c.gistId = id;
+      c.lastPushAt = Date.now();
+      c.lastSyncAt = c.lastPushAt;
+      PD.sync.saveCfg(c);
+      ui.sync.busy = false; ui.sync.error = false;
+      ui.sync.text = '동기화됨 · ' + PD.fmt.time(c.lastPushAt);
+      paintSync();
+      if (!silent) toast('Gist에 올렸어요 · ' + PD.fmt.time(c.lastPushAt));
+      return true;
+    }).catch(function (e) {
+      ui.sync.busy = false; ui.sync.error = true; paintSync();
+      if (!silent) toast('올리기 실패: ' + ((e && e.message) || '알 수 없음'), 'warn', 6000);
+      return false;
+    });
+  }
+
+  function applyRemote(remote) {
+    suppressPush = true;
+    state = remote;
+    commit();
+    PD.storage.save(state);
+    ui.savedAt = state.updatedAt;
+    paintSaveState();
+    suppressPush = false;
+  }
+
+  function pullNow(silent, force) {
+    var c = PD.sync.cfg();
+    if (!c.enabled || !c.token || !c.gistId) {
+      if (!silent) toast('먼저 동기화를 연결해 주세요.', 'warn');
+      return Promise.resolve(false);
+    }
+    ui.sync.busy = true; ui.sync.error = false; paintSync();
+    return PD.sync.pull(c).then(function (text) {
+      var remote = null;
+      try { remote = PD.normalize(JSON.parse(text)); } catch (e) { remote = null; }
+      if (!remote) throw new Error('Gist 데이터가 이 대시보드 형식이 아니에요');
+      var newer = !hadLocalData || force || PD.num(remote.updatedAt) > PD.num(state.updatedAt) + 999;
+      ui.sync.busy = false; ui.sync.error = false;
+      if (!newer) {
+        ui.sync.text = '최신 상태 · ' + PD.fmt.time(c.lastPullAt || c.lastSyncAt);
+        paintSync();
+        if (!silent) toast('이미 최신 상태예요.');
+        return false;
+      }
+      applyRemote(remote);
+      hadLocalData = true;
+      c.lastPullAt = Date.now();
+      c.lastSyncAt = c.lastPullAt;
+      PD.sync.saveCfg(c);
+      ui.sync.text = '동기화됨 · ' + PD.fmt.time(c.lastPullAt);
+      paintSync();
+      toast('다른 기기 기록을 불러왔어요 · ' + remote.holdings.length + '종목');
+      return true;
+    }).catch(function (e) {
+      ui.sync.busy = false; ui.sync.error = true; paintSync();
+      if (!silent) toast('가져오기 실패: ' + ((e && e.message) || '알 수 없음'), 'warn', 6000);
+      return false;
+    });
+  }
+
+  function saveSyncConfig(root) {
+    var tokenEl = root.querySelector('#sync-token');
+    var gistEl = root.querySelector('#sync-gist');
+    var autoEl = root.querySelector('#sync-auto');
+    var c = PD.sync.cfg();
+    var token = ((tokenEl && tokenEl.value) || '').trim() || c.token || '';
+    var gistId = ((gistEl && gistEl.value) || '').trim() || c.gistId || '';
+    if (!token) { toast('GitHub 토큰을 넣어 주세요.', 'warn'); return; }
+    c.enabled = true;
+    c.token = token;
+    c.gistId = gistId;
+    c.autoPush = autoEl ? !!autoEl.checked : c.autoPush !== false;
+    PD.sync.saveCfg(c);
+    ui.sync.busy = true; ui.sync.error = false; paintSync();
+
+    var step = gistId
+      ? PD.sync.pull(c).then(function () { return gistId; })
+      : PD.sync.push(c, JSON.stringify(state));
+
+    step.then(function (id) {
+      c.gistId = id;
+      c.lastSyncAt = Date.now();
+      if (!gistId) c.lastPushAt = c.lastSyncAt;
+      PD.sync.saveCfg(c);
+      ui.sync.busy = false; ui.sync.error = false;
+      ui.sync.text = '동기화 켜짐';
+      paintSync();
+      toast(gistId ? '동기화 연결 확인 완료' : 'Secret Gist를 새로 만들고 연결했어요');
+      setTimeout(openSync, 250);
+    }).catch(function (e) {
+      ui.sync.busy = false; ui.sync.error = true; paintSync();
+      toast('연결 실패: ' + ((e && e.message) || '알 수 없음'), 'warn', 7000);
+      setTimeout(openSync, 250);
+    });
+  }
+
+  function disconnectSync() {
+    PD.sync.clear();
+    clearTimeout(syncPushTimer);
+    ui.sync.busy = false; ui.sync.error = false; ui.sync.text = '';
+    paintSync();
+    toast('동기화 연결을 해제했어요. Gist는 GitHub에 그대로 남아 있어요.');
+    setTimeout(openSync, 200);
+  }
+
+  function copyImportLink(root) {
+    var url = PD.importLink(state);
+    var out = root ? root.querySelector('#sync-link-out') : null;
+    if (out) out.value = url;
+    PD.copyText(url).then(function (ok) {
+      toast(ok ? '링크를 복사했어요 · 카톡 나에게 보내기로 다른 기기에 보내세요' : '링크를 만들었어요 · 아래 칸을 길게 눌러 복사하세요', ok ? '' : 'warn', 5200);
+    });
+  }
+
+  function openSync() {
+    var c = PD.sync.cfg();
+    var connected = !!(c.enabled && c.token && c.gistId);
+    var status = connected
+      ? '연결됨 · Gist ' + String(c.gistId).slice(0, 8) + '…'
+      : (c.token ? '토큰만 저장됨 — Gist를 만들어야 해요' : '아직 연결되지 않았아요');
+    var last = c.lastPushAt ? '올림 ' + PD.fmt.dateTime(c.lastPushAt) : (c.lastPullAt ? '가져온 때 ' + PD.fmt.dateTime(c.lastPullAt) : '—');
+
+    var body = '' +
+      '<div class="sync-box">' +
+        '<div class="sync-row"><span>연결 상태</span><b>' + PD.charts.esc(status) + '</b></div>' +
+        '<div class="sync-row"><span>마지막 동기화</span><b>' + PD.charts.esc(last) + '</b></div>' +
+        '<div class="sync-row"><span>저장 키</span><b>' + PD.charts.esc(PD.STORAGE_KEY) + '</b></div>' +
+        (PD.profile ? '<div class="sync-row"><span>계좌 프로필</span><b>?p=' + PD.charts.esc(PD.profile) + '</b></div>' : '') +
+      '</div>' +
+      '<div class="sync-actions">' +
+        '<button type="button" class="btn btn-sm" data-action="sync-pull">' + PD.ui.icon('download') + '지금 가져오기</button>' +
+        '<button type="button" class="btn btn-sm" data-action="sync-push">' + PD.ui.icon('upload') + '지금 올리기</button>' +
+        (connected ? '<button type="button" class="btn btn-sm btn-danger" data-action="sync-disconnect">연결 해제</button>' : '') +
+      '</div>' +
+      '<form id="sync-form" class="form" autocomplete="off">' +
+        field('GitHub Personal Access Token', '<input id="sync-token" type="password" placeholder="' + (c.token ? '저장된 토큰 사용 중 — 바꿀 때만 입력' : 'ghp_… 또는 github_pat_…') + '" spellcheck="false">', 'gist 권한만 있으면 돼요') +
+        field('Gist ID', '<input id="sync-gist" type="text" value="' + PD.charts.esc(c.gistId || '') + '" placeholder="비우면 Secret Gist를 새로 만들어요" spellcheck="false">', '이미 만든 Gist가 있으면 붙여넣세요') +
+        '<label class="sync-check"><input type="checkbox" id="sync-auto"' + (c.autoPush === false ? '' : ' checked') + '> 변경할 때 자동으로 올리기</label>' +
+        '<div class="sync-actions" style="margin-top:2px">' +
+          '<button type="button" class="btn btn-sm btn-primary" data-action="sync-save">연결 저장</button>' +
+        '</div>' +
+      '</form>' +
+      '<div class="sync-sec">' +
+        '<h3>토큰 없이 쓰기 — 원탭 동기화 링크</h3>' +
+        '<p class="sync-desc">버튼을 누르면 지금 데이터가 담긴 <code>#import=</code> 주소가 복사돼요. 카톡 ‘나에게 보내기’로 보낸 뒤 다른 기기에서 열면 그대로 불러옵니다.</p>' +
+        '<div class="sync-link-row">' +
+          '<button type="button" class="btn btn-sm" data-action="sync-copy-link">' + PD.ui.icon('link') + '현재 데이터 링크 복사</button>' +
+          '<input id="sync-link-out" type="text" readonly placeholder="복사하면 여기에 링크가 보여요">' +
+        '</div>' +
+      '</div>' +
+      '<p class="helper-note">토큰은 이 브라우저에만 저장돼요(<code>' + PD.charts.esc(PD.SYNC_KEY) + '</code>). 토큰은 <b>github.com/settings/tokens</b>에서 gist 권한으로 만들고, Gist는 <b>Secret</b>으로 생성돼 링크를 아는 사람만 볼 수 있어요. 같은 계정으로 폰·PC에서 한 번씩 연결하면 됩니다.</p>';
+
+    openModal(modalShell('동기화 — 폰 ↔ PC', 'GitHub Gist로 자동 동기화하거나, 링크 한 번으로 옮길 수 있어요.', body,
+      '<button type="button" class="btn" data-action="close-modal">닫기</button>'), { focus: '#sync-token' });
+  }
+
   /* ------------------------------------------------------------- 초기화 등 */
   function openReset() {
     var body = '<div class="danger-box">' +
       '<p><b>모든 종목 · 월별 기록 · 거래/배당 기록을 지우고 처음 상태로 돌아갑니다.</b></p>' +
-      '<p>이 브라우저의 저장 기록(<code>pickle_asset_dashboard_v1</code>)이 새로 만들어져요. 되돌릴 수 없으니 먼저 JSON으로 백업해 두는 걸 권해요.</p>' +
+      '<p>이 브라우저의 저장 기록(<code>' + PD.charts.esc(PD.STORAGE_KEY) + '</code>)이 새로 만들어져요. 되돌릴 수 없으니 먼저 JSON으로 백업해 두는 걸 권해요.</p>' +
       '</div>';
     openModal(modalShell('초기화', '되돌릴 수 없어요.', body,
       '<button type="button" class="btn" data-action="close-modal">취소</button>' +
@@ -2745,7 +3597,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       case 'reset': openReset(); break;
       case 'do-reset': {
         state = PD.seed();
-        try { localStorage.removeItem('pickle_asset_dashboard_v1'); } catch (e) { /* noop */ }
+        try { localStorage.removeItem(PD.STORAGE_KEY); } catch (e) { /* noop */ }
         ui.search = ''; ui.tagFilter = '전체';
         closeModal(); commit(); toast('처음 상태로 되돌렸어요.');
         break;
@@ -2774,6 +3626,21 @@ table.holdings tfoot td:first-child { color: var(--muted); }
         break;
       }
       case 'quick-price': ev.stopPropagation(); openPriceHelper(); break;
+      case 'refresh-quotes': refreshQuotes(); break;
+      case 'open-sync': openSync(); break;
+      case 'sync-save': saveSyncConfig(root); break;
+      case 'sync-pull': {
+        if (t.getAttribute('data-confirm') === '1') { closeModal(); pullNow(false, true); }
+        else { t.setAttribute('data-confirm', '1'); t.textContent = '정말 덮어쓸까요?'; }
+        break;
+      }
+      case 'sync-push': pushNow(false); break;
+      case 'sync-disconnect': {
+        if (t.getAttribute('data-confirm') === '1') disconnectSync();
+        else { t.setAttribute('data-confirm', '1'); t.textContent = '정말 해제할까요?'; }
+        break;
+      }
+      case 'sync-copy-link': copyImportLink(root); break;
       default: break;
     }
   });
@@ -2944,6 +3811,14 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   } catch (e) { /* noop */ }
   if (!stored) saveNow();
   render();
+
+  /* 동기화가 켜져 있으면 페이지를 열 때 최신 기록을 먼저 확인합니다. */
+  var bootCfg = PD.sync.cfg();
+  if (bootCfg.enabled && bootCfg.token && bootCfg.gistId) {
+    ui.sync.text = bootCfg.lastSyncAt ? '동기화됨 · ' + PD.fmt.time(bootCfg.lastSyncAt) : '동기화 켜짐';
+    paintSync();
+    setTimeout(function () { pullNow(true, false); }, 500);
+  }
   window.__PD_READY = true;
 })();
 
