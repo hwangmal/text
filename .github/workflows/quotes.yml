@@ -2,6 +2,12 @@
 # 5분마다(그리고 수동 실행·main 푸시 시) 주식·ETF·코인·환율을 모아 저장소 루트의
 # quotes.json 을 갱신합니다. 대시보드는 이 파일을 같은 도메인에서 읽어 CORS 없이 표시합니다.
 # (코인·환율은 대시보드가 누를 때마다 직접 API로 조회하고, 실패할 때만 이 파일 값을 씁니다.)
+#
+# 함께 시장 심리·밸류에이션 지표(indicators)도 수집합니다.
+#   vix        : Yahoo Finance ^VIX (현재가·전일 대비)
+#   fearGreed  : CNN Fear & Greed Index (0~100, 등급)
+#   buffett    : 버핏지수 = 미국 시가총액 / 미국 GDP % (currentmarketvaluation.com)
+# 한 소스가 실패하면 직전 quotes.json 의 같은 지표 값을 그대로 남깁니다(stale 표시).
 name: quotes
 
 on:
@@ -52,8 +58,11 @@ jobs:
           같으면 파일을 다시 쓰지 않아 커밋이 쌓이지 않습니다.
           """
 
+          import gzip
+          import html as html_lib
           import json
           import os
+          import re
           import sys
           import time
           import urllib.error
@@ -74,15 +83,18 @@ jobs:
 
 
           # --------------------------------------------------------------------- HTTP
-          def get_json(url, tries=3, timeout=15):
+          def get_json(url, tries=3, timeout=15, headers=None):
               last = None
               for i in range(tries):
-                  req = urllib.request.Request(url, headers={
+                  h = {
                       "User-Agent": UA,
                       "Accept": "application/json,text/plain,*/*",
                       "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
                       "Cache-Control": "no-cache",
-                  })
+                  }
+                  if headers:
+                      h.update(headers)
+                  req = urllib.request.Request(url, headers=h)
                   try:
                       with urllib.request.urlopen(req, timeout=timeout) as res:
                           raw = res.read().decode("utf-8", "replace")
@@ -91,6 +103,34 @@ jobs:
                       last = e
                       if i + 1 < tries:
                           time.sleep(1.2 * (i + 1))
+              raise RuntimeError(str(last))
+
+
+          def get_text(url, tries=2, timeout=25, headers=None):
+              """HTML 텍스트를 그대로 받아 옵니다(gzip 응답도 풀어서)."""
+              last = None
+              for i in range(tries):
+                  h = {
+                      "User-Agent": UA,
+                      "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                      "Accept-Language": "en-US,en;q=0.9,ko-KR;q=0.8",
+                      "Accept-Encoding": "gzip",
+                      "Cache-Control": "no-cache",
+                  }
+                  if headers:
+                      h.update(headers)
+                  req = urllib.request.Request(url, headers=h)
+                  try:
+                      with urllib.request.urlopen(req, timeout=timeout) as res:
+                          raw = res.read()
+                          enc = (res.headers.get("Content-Encoding") or "").lower()
+                      if "gzip" in enc and raw[:2] == b"\x1f\x8b":
+                          raw = gzip.decompress(raw)
+                      return raw.decode("utf-8", "replace")
+                  except Exception as e:  # noqa: BLE001
+                      last = e
+                      if i + 1 < tries:
+                          time.sleep(1.5 * (i + 1))
               raise RuntimeError(str(last))
 
 
@@ -240,6 +280,187 @@ jobs:
               }
 
 
+          # ------------------------------------------------------ 시장 심리 지표
+          def vix_zone(v):
+              """VIX 구간 라벨."""
+              if v < 15:
+                  return "안정", "calm"
+              if v < 20:
+                  return "보통", "normal"
+              if v < 28:
+                  return "주의", "caution"
+              if v < 35:
+                  return "공포", "fear"
+              return "극단 공포", "extreme"
+
+
+          def fetch_vix():
+              """VIX 공포지수 — Yahoo Finance 차트 API."""
+              url = "https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX?interval=1d&range=5d"
+              j = get_json(url)
+              r = (((j or {}).get("chart") or {}).get("result") or [None])[0]
+              if not r:
+                  raise RuntimeError("vix: no result")
+              meta = r.get("meta") or {}
+              try:
+                  closes = [c for c in (((r.get("indicators") or {}).get("quote") or [{}])[0].get("close") or [])
+                            if isinstance(c, (int, float))]
+              except Exception:  # noqa: BLE001
+                  closes = []
+              price = num(meta.get("regularMarketPrice"))
+              if price <= 0 and closes:
+                  price = num(closes[-1])
+              if price <= 0:
+                  raise RuntimeError("vix: no price")
+              prev = num(meta.get("chartPreviousClose") or meta.get("previousClose"))
+              if prev <= 0 and len(closes) >= 2:
+                  prev = num(closes[-2])
+              chg = round2((price - prev) / prev * 100.0) if prev > 0 else 0.0
+              t = meta.get("regularMarketTime")
+              as_of = datetime.fromtimestamp(int(t), KST).isoformat(timespec="seconds") if t else iso_kst()
+              zone, level = vix_zone(price)
+              return {
+                  "value": round2(price),
+                  "prev": round2(prev) if prev > 0 else None,
+                  "chg": chg,
+                  "zone": zone,
+                  "level": level,
+                  "asOf": as_of,
+                  "source": "Yahoo Finance ^VIX",
+              }
+
+
+          FG_KO = {
+              "extreme fear": ("극단 공포", "extreme-fear"),
+              "fear": ("공포", "fear"),
+              "neutral": ("중립", "neutral"),
+              "greed": ("탐욕", "greed"),
+              "extreme greed": ("극단 탐욕", "extreme-greed"),
+          }
+
+
+          def fg_from_score(s):
+              if s <= 25:
+                  return "극단 공포", "extreme-fear"
+              if s <= 45:
+                  return "공포", "fear"
+              if s <= 55:
+                  return "중립", "neutral"
+              if s <= 75:
+                  return "탐욕", "greed"
+              return "극단 탐욕", "extreme-greed"
+
+
+          def fetch_fear_greed():
+              """CNN 공포·탐욕 지수 (0~100)."""
+              url = "https://production.dataviz.cnn.io/index/fearandgreed/graphdata"
+              j = get_json(url, headers={
+                  "Referer": "https://edition.cnn.com/",
+                  "Origin": "https://edition.cnn.com",
+                  "Accept": "application/json, text/plain, */*",
+              })
+              fg = (j or {}).get("fear_and_greed") or {}
+              score = num(fg.get("score"), -1)
+              if score < 0:
+                  raise RuntimeError("cnn: no score")
+              rating = str(fg.get("rating") or "").strip().lower()
+              label, level = FG_KO.get(rating) or fg_from_score(score)
+              prev = num(fg.get("previous_close"), -1)
+              return {
+                  "score": round2(score, 1),
+                  "prev": round2(prev, 1) if prev >= 0 else None,
+                  "rating": rating or level,
+                  "label": label,
+                  "level": level,
+                  "asOf": fg.get("timestamp") or iso_kst(),
+                  "source": "CNN Fear & Greed",
+              }
+
+
+          BI_KO = (
+              ("strongly overvalued", "매우 고평가", "very-high"),
+              ("overvalued", "고평가", "high"),
+              ("fairly valued", "적정", "fair"),
+              ("fair valued", "적정", "fair"),
+              ("strongly undervalued", "매우 저평가", "very-low"),
+              ("undervalued", "저평가", "low"),
+          )
+
+
+          def buffett_from_pct(p):
+              if p < 75:
+                  return "저평가", "low"
+              if p < 100:
+                  return "적정", "fair"
+              if p < 130:
+                  return "고평가", "high"
+              return "매우 고평가", "very-high"
+
+
+          def fetch_buffett():
+              """버핏지수(미국 시총/GDP) — currentmarketvaluation.com 모델 페이지 파싱.
+
+              페이지 본문에 "Total US Stock Market Value = $78.10T / Annualized GDP = $32.06T
+              / Buffett Indicator = $78.10T / $32.06T = 244%" 형태로 들어 있어 그것을 읽습니다.
+              """
+              url = "https://www.currentmarketvaluation.com/models/buffett-indicator.php"
+              page = get_text(url)
+              body = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", page)
+              text = re.sub(r"(?s)<[^>]+>", " ", body)
+              text = html_lib.unescape(text)
+              text = re.sub(r"\s+", " ", text)
+
+              pct = -1.0
+              cap = None
+              gdp = None
+              m = re.search(r"Buffett Indicator\s*=\s*\$([\d.,]+)\s*T\s*/\s*\$([\d.,]+)\s*T\s*=\s*([\d.,]+)\s*%", text)
+              if m:
+                  cap, gdp, pct = num(m.group(1)), num(m.group(2)), num(m.group(3), -1)
+              if pct <= 0:
+                  m2 = re.search(r"Buffett Indicator\s*=\s*([\d.,]+)\s*%", text)
+                  if m2:
+                      pct = num(m2.group(1), -1)
+              if pct <= 0:
+                  raise RuntimeError("buffett: ratio not found")
+              if cap is None or gdp is None:
+                  mm = re.search(r"Total US Stock Market Value\s*=\s*\$([\d.,]+)\s*T", text)
+                  gg = re.search(r"Annualized GDP\s*=\s*\$([\d.,]+)\s*T", text)
+                  cap = num(mm.group(1)) if mm else None
+                  gdp = num(gg.group(1)) if gg else None
+
+              label, level = buffett_from_pct(pct)
+              rating = ""
+              mr = re.search(r"(?i)(?:US stock market is|stock market is|market is)\s+(strongly overvalued|overvalued|fairly valued|fair valued|strongly undervalued|undervalued)", text)
+              if mr:
+                  rating = mr.group(1).lower()
+                  for key, ko, lv in BI_KO:
+                      if key == rating:
+                          label, level = ko, lv
+                          break
+
+              as_of = None
+              mu = re.search(r"Updated on\s+([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})", text)
+              if mu:
+                  try:
+                      as_of = datetime.strptime("%s %s %s" % (mu.group(1)[:3].title(), mu.group(2), mu.group(3)), "%b %d %Y").strftime("%Y-%m-%d")
+                  except Exception:  # noqa: BLE001
+                      as_of = None
+
+              return {
+                  "pct": round2(pct, 1),
+                  "marketCapT": round2(cap, 2) if cap else None,
+                  "gdpT": round2(gdp, 2) if gdp else None,
+                  "label": label,
+                  "level": level,
+                  "rating": rating,
+                  "asOf": as_of or iso_kst()[:10],
+                  "source": "currentmarketvaluation.com",
+              }
+
+
+          INDICATORS = (("vix", fetch_vix), ("fearGreed", fetch_fear_greed), ("buffett", fetch_buffett))
+
+
           # -------------------------------------------------------------------- 본체
           def load_prev(path):
               try:
@@ -249,18 +470,50 @@ jobs:
                   return None
 
 
+          def indicator_fingerprint(doc):
+              out = {}
+              for k, v in (doc.get("indicators") or {}).items():
+                  if not isinstance(v, dict):
+                      continue
+                  val = v.get("value", v.get("score", v.get("pct")))
+                  out[k] = [val, v.get("asOf"), v.get("label"), bool(v.get("stale"))]
+              return out
+
+
           def fingerprint(doc):
-              """가격·등락·환율만 비교(수집 시각 제외)."""
+              """가격·등락·환율·지표만 비교(수집 시각 제외)."""
               q = {}
               for k, v in (doc.get("quotes") or {}).items():
                   q[k] = [v.get("price"), v.get("chg"), v.get("source")]
               fx = doc.get("fx") or {}
-              return {"quotes": q, "fx": [fx.get("usdKrw"), fx.get("jpy100Krw")]}
+              return {"quotes": q, "fx": [fx.get("usdKrw"), fx.get("jpy100Krw")],
+                      "indicators": indicator_fingerprint(doc)}
 
 
           def main():
               quotes = {}
               fails = []
+              prev_doc = load_prev(OUT_PATH)
+              prev_ind = ((prev_doc or {}).get("indicators") or {}) if isinstance(prev_doc, dict) else {}
+              indicators = {}
+              ind_fails = []
+
+              for key, fn in INDICATORS:
+                  try:
+                      val = fn()
+                      val["stale"] = False
+                      indicators[key] = val
+                      print("OK   IND %-9s %s" % (key, json.dumps(val, ensure_ascii=False)[:190]))
+                  except Exception as e:  # noqa: BLE001
+                      old = prev_ind.get(key)
+                      if isinstance(old, dict) and old:
+                          keep = dict(old)
+                          keep["stale"] = True
+                          indicators[key] = keep
+                          print("FAIL IND %-9s %s → 직전 값 유지(%s)" % (key, e, keep.get("asOf")))
+                      else:
+                          print("FAIL IND %-9s %s" % (key, e))
+                      ind_fails.append({"indicator": key, "reason": str(e)})
 
               for code in KR_CODES:
                   try:
@@ -309,23 +562,27 @@ jobs:
                   "source": "github-actions",
                   "fx": fx,
                   "quotes": quotes,
+                  "indicators": indicators,
+                  "indicatorsAt": iso_kst(now),
+                  "indicatorFail": ind_fails,
                   "fail": fails,
                   "counts": {"requested": len(KR_CODES) + len(JP_SYMBOLS) + len(US_SYMBOLS) + len(CRYPTO_MARKETS),
-                             "ok": len(quotes), "fail": len(fails)},
+                             "ok": len(quotes), "fail": len(fails), "indicators": len(indicators)},
               }
 
               prev = load_prev(OUT_PATH)
+              print("지표: %s (실패 %d)" % (", ".join("%s=%s" % (k, v.get("value", v.get("score", v.get("pct")))) for k, v in indicators.items()), len(ind_fails)))
               if prev is not None and fingerprint(prev) == fingerprint(doc):
                   # 값이 그대로면 파일을 다시 쓰지 않는다(불필요한 커밋 방지). 시각만 갱신.
                   print("변경 없음 → quotes.json 유지 (기존 기준 %s)" % prev.get("atLabel"))
-                  print("RESULT ok=%d fail=%d unchanged" % (len(quotes), len(fails)))
+                  print("RESULT ok=%d fail=%d ind=%d indfail=%d unchanged" % (len(quotes), len(fails), len(indicators), len(ind_fails)))
                   return 0 if len(quotes) > 0 else 1
 
               with open(OUT_PATH, "w", encoding="utf-8") as f:
                   json.dump(doc, f, ensure_ascii=False, indent=2, sort_keys=False)
                   f.write("\n")
-              print("저장: %s (ok=%d fail=%d)" % (OUT_PATH, len(quotes), len(fails)))
-              print("RESULT ok=%d fail=%d" % (len(quotes), len(fails)))
+              print("저장: %s (ok=%d fail=%d ind=%d)" % (OUT_PATH, len(quotes), len(fails), len(indicators)))
+              print("RESULT ok=%d fail=%d ind=%d indfail=%d" % (len(quotes), len(fails), len(indicators), len(ind_fails)))
               # 전 종목 실패면 워크플로가 실패로 보이게 한다(알림용). 일부 실패는 경고만.
               requested = doc["counts"]["requested"]
               return 0 if quotes and len(quotes) >= requested * 0.6 else 1
