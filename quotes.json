@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "generatedAt": "2026-11-30T22:02:53Z",
-  "generatedAtKst": "2026-12-01T07:02:53+09:00",
-  "atLabel": "12-01 07:02",
+  "generatedAt": "2026-11-30T22:03:33Z",
+  "generatedAtKst": "2026-12-01T07:03:33+09:00",
+  "atLabel": "12-01 07:03",
   "source": "github-actions",
   "fx": {
     "usdKrw": 1334.28,
     "jpy100Krw": 836.32,
     "usdJpy": 159.54,
     "source": "open.er-api.com",
-    "at": "2026-12-01T07:02:53+09:00"
+    "at": "2026-12-01T07:03:33+09:00"
   },
   "quotes": {
     "238720": {
@@ -167,26 +167,62 @@
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 79800000.0,
-      "chg": -2.04,
+      "price": 79822000.0,
+      "chg": -2.01,
       "source": "upbit",
-      "asOf": "2026-12-01T07:02:51+09:00"
+      "asOf": "2026-12-01T07:03:29+09:00"
     },
     "KRW-ETH": {
       "ticker": "KRW-ETH",
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 2227000.0,
-      "chg": -0.93,
+      "price": 2228000.0,
+      "chg": -0.89,
       "source": "upbit",
-      "asOf": "2026-12-01T07:02:51+09:00"
+      "asOf": "2026-12-01T07:03:26+09:00"
     }
   },
+  "indicators": {
+    "vix": {
+      "value": 21.96,
+      "prev": 26.36,
+      "chg": -16.69,
+      "zone": "주의",
+      "level": "caution",
+      "asOf": "2026-12-01T06:15:01+09:00",
+      "source": "Yahoo Finance ^VIX",
+      "stale": false
+    },
+    "fearGreed": {
+      "score": 29.1,
+      "prev": 24.9,
+      "rating": "fear",
+      "label": "공포",
+      "level": "fear",
+      "asOf": "2026-11-30T21:44:30+00:00",
+      "source": "CNN Fear & Greed",
+      "stale": false
+    },
+    "buffett": {
+      "pct": 244.0,
+      "marketCapT": 78.1,
+      "gdpT": 32.06,
+      "label": "매우 고평가",
+      "level": "very-high",
+      "rating": "strongly overvalued",
+      "asOf": "2026-06-30",
+      "source": "currentmarketvaluation.com",
+      "stale": false
+    }
+  },
+  "indicatorsAt": "2026-12-01T07:03:33+09:00",
+  "indicatorFail": [],
   "fail": [],
   "counts": {
     "requested": 17,
     "ok": 17,
-    "fail": 0
+    "fail": 0,
+    "indicators": 3
   }
 }
