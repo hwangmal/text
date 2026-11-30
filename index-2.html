@@ -931,6 +931,80 @@ table.holdings tfoot td:first-child { color: var(--muted); }
 }
 .toast.warn { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
 
+/* --------------------------------------------- 시장 심리 · 밸류에이션 */
+.mood-card { overflow: hidden; }
+.mood-card .card-sub { white-space: normal; }
+.mood-stamp { font-size: 10px; color: var(--muted-2); white-space: nowrap; }
+.mood-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0 14px 11px;
+}
+.mood {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 10px 12px 9px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(15, 23, 38, 0.85), rgba(11, 18, 32, 0.85));
+}
+.mood-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mood-name { font-size: 11.5px; font-weight: 600; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mood-name em { font-style: normal; font-size: 9.5px; font-weight: 500; color: var(--muted-2); margin-left: 4px; }
+.mood-tag {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.mood-tag.is-calm { color: #6ee7b7; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3); }
+.mood-tag.is-normal, .mood-tag.is-neutral, .mood-tag.is-fair { color: #7dd3fc; background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.28); }
+.mood-tag.is-caution, .mood-tag.is-high { color: #fcd34d; background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.32); }
+.mood-tag.is-fear { color: #fdba74; background: rgba(249, 115, 22, 0.13); border-color: rgba(249, 115, 22, 0.34); }
+.mood-tag.is-extreme, .mood-tag.is-extreme-fear, .mood-tag.is-very-high { color: #fca5a5; background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.36); }
+.mood-tag.is-greed { color: #86efac; background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.3); }
+.mood-tag.is-extreme-greed { color: #4ade80; background: rgba(22, 163, 74, 0.16); border-color: rgba(22, 163, 74, 0.36); }
+.mood-tag.is-low { color: #93c5fd; background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.3); }
+.mood-tag.is-very-low { color: #bfdbfe; background: rgba(37, 99, 235, 0.18); border-color: rgba(37, 99, 235, 0.38); }
+.mood-tag.is-none { color: var(--muted-2); background: rgba(100, 116, 139, 0.12); border-color: rgba(100, 116, 139, 0.3); }
+.mood-main { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; }
+.mood-main b { font-size: 21px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; color: #f8fafc; }
+.mood-unit { font-size: 10.5px; font-weight: 600; color: var(--muted-2); }
+.mood-main .delta { margin-left: auto; }
+.mood-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: #182234;
+  margin: 1px 0 2px;
+}
+.mood-track.is-vix { background: linear-gradient(90deg, #10b981, #f59e0b 55%, #ef4444); }
+.mood-track.is-fg { background: linear-gradient(90deg, #ef4444, #f97316 28%, #64748b 50%, #22c55e 74%, #16a34a); }
+.mood-track.is-bi { background: linear-gradient(90deg, #3b82f6, #38bdf8 30%, #f59e0b 62%, #ef4444); }
+.mood-pin {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: #f8fafc;
+  border: 2px solid #0b1220;
+  box-shadow: 0 0 0 1px rgba(248, 250, 252, 0.6), 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+.mood-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 9.5px; color: var(--muted-2); }
+.mood-foot span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mood-null { color: var(--muted-2); font-weight: 600; }
+.mood-note { margin: 0; padding: 0 16px 12px; font-size: 9.5px; line-height: 1.55; color: var(--muted-2); }
+.mood-note b { color: var(--muted); font-weight: 600; }
+
 /* ================================================================ 반응형 */
 @media (max-width: 1180px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -967,6 +1041,10 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   .btn-group-label { display: none; }
 
   .kpi-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .mood-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 12px 10px; }
+  .mood { padding: 9px 11px 8px; }
+  .mood-main b { font-size: 20px; }
+  .mood-foot { font-size: 9px; }
   .donut-grid { grid-template-columns: minmax(0, 1fr); }
   .donut-grid .chart-card:last-child { grid-column: auto; }
   .account-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2027,6 +2105,112 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       '</div>';
   }
 
+  /* ------------------------------------------ 시장 심리 · 밸류에이션 카드
+     GitHub Actions 가 5분마다 새로 쓰는 quotes.json 의 indicators 를 그립니다.
+     · VIX 공포지수      : 수치 + 전일 대비 + 구간(안정~극단 공포)
+     · CNN 공포·탐욕     : 0~100 + 등급(극단 공포~극단 탐욕) + 게이지
+     · 버핏지수(미국)    : 시총/GDP % + 평가(저평가~매우 고평가) */
+  function indTime(iso) {
+    if (!iso) return '';
+    var s = String(iso);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    var d = new Date(s);
+    if (isNaN(d.getTime())) return s;
+    var now = new Date();
+    var p2 = function (n) { return ('0' + n).slice(-2); };
+    var day = (d.getFullYear() === now.getFullYear() ? '' : d.getFullYear() + '-') + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+    return day + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
+  function moodPos(v, min, max) {
+    if (v == null || !isFinite(v)) return null;
+    return PD.clamp(((v - min) / (max - min)) * 100, 0, 100);
+  }
+  function moodTrack(kind, pos, title) {
+    if (pos == null) return '<div class="mood-track ' + kind + '"></div>';
+    return '<div class="mood-track ' + kind + '" title="' + esc(title || '') + '">' +
+      '<b class="mood-pin" style="left:' + pos.toFixed(1) + '%"></b></div>';
+  }
+  function moodShell(name, sub, tagHtml, mainHtml, trackHtml, footLeft, footRight) {
+    return '<div class="mood">' +
+      '<div class="mood-top"><span class="mood-name">' + esc(name) + (sub ? '<em>' + esc(sub) + '</em>' : '') + '</span>' + tagHtml + '</div>' +
+      '<div class="mood-main">' + mainHtml + '</div>' +
+      trackHtml +
+      '<div class="mood-foot"><span>' + footLeft + '</span><span>' + footRight + '</span></div>' +
+    '</div>';
+  }
+  function moodEmpty(name, sub) {
+    return moodShell(name, sub, '<span class="mood-tag is-none">대기</span>',
+      '<span class="mood-null">—</span>', '<div class="mood-track"></div>', '아직 받은 값이 없어요', '자동 수집 대기');
+  }
+
+  ui.marketMood = function (u) {
+    var ind = (u && u.indicators) || null;
+    var vix = ind && ind.vix;
+    var fg = ind && ind.fearGreed;
+    var bi = ind && ind.buffett;
+
+    /* VIX — 0~50 눈금, 15/20/28/35 구간 */
+    var vixHtml;
+    if (vix && PD.num(vix.value) > 0) {
+      var v = PD.num(vix.value);
+      var vp = moodPos(v, 0, 50);
+      var vchg = (vix.chg == null) ? '' : '<span class="delta ' + fmt.signClass(vix.chg) + '">' + fmt.pct(vix.chg) + '</span>';
+      vixHtml = moodShell('VIX 공포지수', '',
+        '<span class="mood-tag is-' + esc(vix.level || 'normal') + '">' + esc(vix.zone || '—') + '</span>',
+        '<b>' + v.toFixed(2) + '</b><span class="mood-unit">p</span>' + vchg,
+        moodTrack('is-vix', vp, 'VIX ' + v.toFixed(2) + ' · ' + (vix.zone || '')),
+        (PD.num(vix.prev) > 0 ? '전일 ' + PD.num(vix.prev).toFixed(2) : '전일 —'),
+        esc(indTime(vix.asOf)) + (vix.stale ? ' · 이전 값' : ''));
+    } else {
+      vixHtml = moodEmpty('VIX 공포지수', '');
+    }
+
+    /* CNN 공포·탐욕 — 0~100 */
+    var fgHtml;
+    if (fg && PD.num(fg.score) >= 0 && fg.score !== null) {
+      var sc = PD.clamp(PD.num(fg.score), 0, 100);
+      var fp = moodPos(sc, 0, 100);
+      var fprev = PD.num(fg.prev);
+      fgHtml = moodShell('공포·탐욕 지수', 'CNN',
+        '<span class="mood-tag is-' + esc(fg.level || 'neutral') + '">' + esc(fg.label || '—') + '</span>',
+        '<b>' + sc.toFixed(1) + '</b><span class="mood-unit">/100</span>' +
+          (fprev >= 0 ? '<span class="delta ' + fmt.signClass(sc - fprev) + '">' + fmt.pct(sc - fprev) + '</span>' : ''),
+        moodTrack('is-fg', fp, '공포·탐욕 ' + sc.toFixed(1) + ' · ' + (fg.label || '')),
+        (fprev >= 0 ? '전일 ' + fprev.toFixed(1) : '전일 —'),
+        esc(indTime(fg.asOf)) + (fg.stale ? ' · 이전 값' : ''));
+    } else {
+      fgHtml = moodEmpty('공포·탐욕 지수', 'CNN');
+    }
+
+    /* 버핏지수 — 50~250% 눈금 */
+    var biHtml;
+    if (bi && PD.num(bi.pct) > 0) {
+      var pct = PD.num(bi.pct);
+      var bp = moodPos(pct, 50, 250);
+      var cap = PD.num(bi.marketCapT), gdp = PD.num(bi.gdpT);
+      biHtml = moodShell('버핏지수', '미국 시총/GDP',
+        '<span class="mood-tag is-' + esc(bi.level || 'fair') + '">' + esc(bi.label || '—') + '</span>',
+        '<b>' + (Math.abs(pct - Math.round(pct)) < 0.05 ? Math.round(pct) : pct.toFixed(1)) + '</b><span class="mood-unit">%</span>',
+        moodTrack('is-bi', bp, '버핏지수 ' + pct.toFixed(1) + '% · ' + (bi.label || '')),
+        (cap > 0 && gdp > 0 ? '시총 $' + cap.toFixed(2) + 'T · GDP $' + gdp.toFixed(2) + 'T' : '시총/GDP'),
+        esc(indTime(bi.asOf)) + (bi.stale ? ' · 이전 값' : ''));
+    } else {
+      biHtml = moodEmpty('버핏지수', '미국 시총/GDP');
+    }
+
+    var stamp = (u && u.indAt) ? '기준 ' + esc(u.indAt) : '자동 수집 대기';
+    return '' +
+      '<section class="card mood-card" data-indicators="1" aria-label="시장 심리 · 밸류에이션">' +
+        '<div class="card-head">' +
+          '<div class="ch-left"><h3>시장 심리 · 밸류에이션</h3>' +
+            '<span class="card-sub">VIX 공포지수 · CNN 공포·탐욕 · 버핏지수(미국 시총/GDP) — 매일 자동 수집</span></div>' +
+          '<div class="ch-right"><span class="mood-stamp">' + stamp + '</span></div>' +
+        '</div>' +
+        '<div class="mood-grid">' + vixHtml + fgHtml + biHtml + '</div>' +
+        '<p class="mood-note">VIX는 <b>Yahoo Finance</b>, 공포·탐욕 지수는 <b>CNN</b>, 버핏지수는 <b>currentmarketvaluation.com</b>(분기 갱신)에서 읽어요. 한 곳이 막히면 직전에 받은 값을 그대로 보여줍니다.</p>' +
+      '</section>';
+  };
+
   /* -------------------------------------------------------------- KPI 카드 */
   function kpiCards(state, c) {
     var cashValue = c.rows.filter(function (r) { return r.h.tag === '현금'; }).reduce(function (a, r) { return a + r.value; }, 0);
@@ -2304,13 +2488,14 @@ table.holdings tfoot td:first-child { color: var(--muted); }
 
   /* -------------------------------------------------------------- 전체 */
   ui.app = function (state, c, u) {
-    return header(state, c, u) + '<main class="main">' + banner(state) + kpiCards(state, c) + donutCards(state, c) + trendCard(state, c) +
+    return header(state, c, u) + '<main class="main">' + banner(state) + ui.marketMood(u) + kpiCards(state, c) + donutCards(state, c) + trendCard(state, c) +
       accountAndTreemap(state, c, u) + holderTable(state, c, u) +
       '<footer class="foot">' +
         '<p><b>기록은 이 브라우저에 자동 저장됩니다.</b> localStorage 키 <code>' + esc(PD.STORAGE_KEY) + '</code>' +
           (PD.profile ? ' (프로필 <b>' + esc(PD.profile) + '</b>)' : '') +
           ' · 다른 기기나 브라우저로 옮길 때는 상단의 내보내기(JSON) / 가져오기, 또는 <b>동기화</b> 버튼을 쓰세요.</p>' +
         '<p class="foot-dim">상단 <b>시세 새로고침</b>을 누르면 <b>코인·환율은 업비트·환율 API에서 바로(실시간)</b>, 주식·ETF는 5분마다 자동 수집된 quotes.json에서 채웁니다(1분 쿨타임). 조회가 막히면 시세 도우미로 직접 입력하세요. 배당·수익률은 입력값 기준 추정치입니다.</p>' +
+        '<p class="foot-dim">맨 위 <b>시장 심리 · 밸류에이션</b> 카드의 VIX·CNN 공포·탐욕 지수·버핏지수도 같은 quotes.json에서 읽어 자동으로 갱신됩니다(출처·기준 시각은 카드 안에 표시).</p>' +
       '</footer>' +
       '</main>';
   };
@@ -2784,6 +2969,41 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     }
   };
 
+  /* ---------------------------------------------------- 시장 심리 지표 (indicators)
+     quotes.json 의 indicators(VIX · CNN 공포·탐욕 · 버핏지수)를 읽습니다. 같은 도메인
+     파일이라 CORS 없이 열 수 있고, 마지막으로 받은 값은 localStorage 에 남겼다가
+     다음 방문에 바로 그립니다(파일을 새로 받으면 갈아치는 식). */
+  PD.IND_KEY = 'pickle_asset_indicators_v1';
+  PD.indicators = {
+    cached: function () {
+      try {
+        var j = JSON.parse(window.localStorage.getItem(PD.IND_KEY) || 'null');
+        if (!j || typeof j !== 'object' || !j.indicators || typeof j.indicators !== 'object') return null;
+        return j;
+      } catch (e) { return null; }
+    },
+    store: function (doc) {
+      try {
+        window.localStorage.setItem(PD.IND_KEY, JSON.stringify({
+          indicators: doc.indicators,
+          at: doc.atLabel || '',
+          atKst: doc.generatedAtKst || doc.indicatorsAt || '',
+          fetchedAt: Date.now()
+        }));
+      } catch (e) { /* noop */ }
+    },
+    /* quotes.json 한 번 받아 지표만 꺼냅니다. */
+    fetch: function () {
+      return getJSON(STATIC_QUOTES_URL + '?t=' + Date.now(), 9000).then(function (doc) {
+        if (!doc || typeof doc !== 'object' || !doc.indicators || typeof doc.indicators !== 'object') {
+          throw new Error('지표 정보가 아직 없어요');
+        }
+        PD.indicators.store(doc);
+        return doc;
+      });
+    }
+  };
+
   /* ------------------------------------------------------- GitHub Gist 동기화 */
   var GIST_FILE = 'portfolio-dashboard.json';
   var GIST_DESC = 'pickle asset dashboard sync';
@@ -2932,6 +3152,8 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     saveError: null,
     refocusSearch: false,
     quotesBusy: false,
+    indicators: null,
+    indAt: '',
     sync: { busy: false, error: false, text: '' }
   };
   var saveTimer = null;
@@ -2990,6 +3212,31 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       ui.refocusSearch = false;
     }
     paintSaveState();
+  }
+
+  /* ------------------------------------------------------- 시장 심리 지표 */
+  /* 캐시(마지막으로 받은 값)를 먼저 그리고, quotes.json 을 새로 받아와 갈아칩니다.
+     값이 그대로면 다시 렌더하지 않아 화면이 깜빡이지 않습니다. */
+  function applyIndicators(doc) {
+    if (!doc || !doc.indicators) return false;
+    var same = JSON.stringify(ui.indicators) === JSON.stringify(doc.indicators) &&
+      ui.indAt === (doc.atLabel || '');
+    ui.indicators = doc.indicators;
+    ui.indAt = doc.atLabel || '';
+    return !same;
+  }
+  function loadIndicators(silent) {
+    if (!ui.indicators) {
+      var cached = PD.indicators.cached();
+      if (cached) { ui.indicators = cached.indicators; ui.indAt = cached.at || ''; render(); }
+    }
+    return PD.indicators.fetch().then(function (doc) {
+      if (applyIndicators(doc)) render();
+      return doc;
+    }, function (e) {
+      if (!silent && !ui.indicators) toast('시장 지표를 못 받았어요 (' + ((e && e.message) || '네트워크') + ')', 'warn', 5000);
+      return null;
+    });
   }
 
   /* ---------------------------------------------------------------- 토스트 */
@@ -3328,6 +3575,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       });
       ui.quotesAsOf = s.asOf || '';
       commit();
+      loadIndicators(true);
 
       var msg;
       if (!applied && !s.fx) {
@@ -3862,6 +4110,8 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   } catch (e) { /* noop */ }
   if (!stored) saveNow();
   render();
+  /* 시장 심리·밸류에이션 지표(VIX·공포탐욕·버핏지수)는 페이지를 열 때 한 번 받아 둡니다. */
+  loadIndicators(true);
 
   /* 동기화가 켜져 있으면 페이지를 열 때 최신 기록을 먼저 확인합니다. */
   var bootCfg = PD.sync.cfg();
