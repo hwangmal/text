@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "generatedAt": "2026-11-30T02:39:34Z",
-  "generatedAtKst": "2026-11-30T11:39:34+09:00",
-  "atLabel": "11-30 11:39",
+  "generatedAt": "2026-11-30T04:07:09Z",
+  "generatedAtKst": "2026-11-30T13:07:09+09:00",
+  "atLabel": "11-30 13:07",
   "source": "github-actions",
   "fx": {
     "usdKrw": 1334.28,
     "jpy100Krw": 836.32,
     "usdJpy": 159.54,
     "source": "open.er-api.com",
-    "at": "2026-11-30T11:39:34+09:00"
+    "at": "2026-11-30T13:07:09+09:00"
   },
   "quotes": {
     "238720": {
@@ -17,90 +17,90 @@
       "market": "KR",
       "currency": "KRW",
       "name": "ACE 일본Nikkei225(H)",
-      "price": 43535.0,
-      "chg": 1.28,
+      "price": 43440.0,
+      "chg": 1.06,
       "source": "naver",
-      "asOf": "2026-11-30T11:39:26.583109+09:00"
+      "asOf": "2026-11-30T13:07:01.833592+09:00"
     },
     "266160": {
       "ticker": "266160",
       "market": "KR",
       "currency": "KRW",
       "name": "RISE 고배당",
-      "price": 25470.0,
-      "chg": 3.16,
+      "price": 25760.0,
+      "chg": 4.33,
       "source": "naver",
-      "asOf": "2026-11-30T11:39:27.239756+09:00"
+      "asOf": "2026-11-30T13:07:02.484169+09:00"
     },
     "278530": {
       "ticker": "278530",
       "market": "KR",
       "currency": "KRW",
       "name": "KODEX 200TR",
-      "price": 28935.0,
-      "chg": 3.95,
+      "price": 29350.0,
+      "chg": 5.44,
       "source": "naver",
-      "asOf": "2026-11-30T11:39:27.902954+09:00"
+      "asOf": "2026-11-30T13:07:03.133469+09:00"
     },
     "360750": {
       "ticker": "360750",
       "market": "KR",
       "currency": "KRW",
       "name": "TIGER 미국S&P500",
-      "price": 24305.0,
-      "chg": 0.16,
+      "price": 24280.0,
+      "chg": 0.06,
       "source": "naver",
-      "asOf": "2026-11-30T11:39:28.557742+09:00"
+      "asOf": "2026-11-30T13:07:03.611612+09:00"
     },
     "379810": {
       "ticker": "379810",
       "market": "KR",
       "currency": "KRW",
       "name": "KODEX 미국나스닥100",
-      "price": 23740.0,
-      "chg": 0.21,
+      "price": 23755.0,
+      "chg": 0.27,
       "source": "naver",
-      "asOf": "2026-11-30T11:39:29.215594+09:00"
+      "asOf": "2026-11-30T13:07:04.24914+09:00"
     },
     "438100": {
       "ticker": "438100",
       "market": "KR",
       "currency": "KRW",
       "name": "ACE 미국나스닥100미국채혼합50액티브",
-      "price": 14130.0,
-      "chg": 0.07,
+      "price": 14085.0,
+      "chg": -0.25,
       "source": "naver",
-      "asOf": "2026-11-30T11:39:29.86384+09:00"
+      "asOf": "2026-11-30T13:07:04.89257+09:00"
     },
     "449180": {
       "ticker": "449180",
       "market": "KR",
       "currency": "KRW",
       "name": "KODEX 미국S&P500(H)",
-      "price": 16335.0,
-      "chg": 0.37,
+      "price": 16360.0,
+      "chg": 0.52,
       "source": "naver",
-      "asOf": "2026-11-30T11:39:30.520363+09:00"
+      "asOf": "2026-11-30T13:07:05.540949+09:00"
     },
     "449190": {
       "ticker": "449190",
       "market": "KR",
       "currency": "KRW",
       "name": "KODEX 미국나스닥100(H)",
-      "price": 20180.0,
-      "chg": 0.45,
+      "price": 20240.0,
+      "chg": 0.75,
       "source": "naver",
-      "asOf": "2026-11-30T11:39:31.176723+09:00"
+      "asOf": "2026-11-30T13:07:06.1872+09:00"
     },
     "466940": {
       "ticker": "466940",
       "market": "KR",
       "currency": "KRW",
       "name": "TIGER 은행고배당플러스TOP10",
-      "price": 22770.0,
-      "chg": 1.13,
+      "price": 22755.0,
+      "chg": 1.07,
       "source": "naver",
-      "asOf": "2026-11-30T11:39:31.833752+09:00"
+      "asOf": "2026-11-30T13:07:06.826759+09:00"
     },
     "497880": {
       "ticker": "497880",
@@ -110,17 +110,17 @@
       "price": 50030.0,
       "chg": -0.01,
       "source": "naver",
-      "asOf": "2026-11-30T11:39:32.488741+09:00"
+      "asOf": "2026-11-30T13:07:07.465686+09:00"
     },
     "2869.T": {
       "ticker": "2869.T",
       "market": "JP",
       "currency": "JPY",
       "name": "DAIWA ASSET MANAGEMENT IFREEETF",
-      "price": 2342.0,
-      "chg": 0.69,
+      "price": 2355.0,
+      "chg": 1.25,
       "source": "yahoo",
-      "asOf": "2026-11-30T11:24:14+09:00"
+      "asOf": "2026-11-30T12:51:42+09:00"
     },
     "TQQQ": {
       "ticker": "TQQQ",
@@ -167,20 +167,20 @@
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 81749000.0,
-      "chg": 0.35,
+      "price": 81765000.0,
+      "chg": 0.37,
       "source": "upbit",
-      "asOf": "2026-11-30T11:39:26+09:00"
+      "asOf": "2026-11-30T13:07:06+09:00"
     },
     "KRW-ETH": {
       "ticker": "KRW-ETH",
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 2263000.0,
-      "chg": 0.67,
+      "price": 2266000.0,
+      "chg": 0.8,
       "source": "upbit",
-      "asOf": "2026-11-30T11:39:29+09:00"
+      "asOf": "2026-11-30T13:07:00+09:00"
     }
   },
   "fail": [],
