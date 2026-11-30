@@ -1,12 +1,13 @@
 # quotes.yml — 자산관리 대시보드 자동 시세 수집
-# 30분마다(그리고 수동 실행·main 푸시 시) 주식·ETF·코인·환율을 모아 저장소 루트의
+# 5분마다(그리고 수동 실행·main 푸시 시) 주식·ETF·코인·환율을 모아 저장소 루트의
 # quotes.json 을 갱신합니다. 대시보드는 이 파일을 같은 도메인에서 읽어 CORS 없이 표시합니다.
+# (코인·환율은 대시보드가 누를 때마다 직접 API로 조회하고, 실패할 때만 이 파일 값을 씁니다.)
 name: quotes
 
 on:
   schedule:
-    # 30분 간격 (UTC 기준, 한국시간과 무관하게 동일 간격)
-    - cron: '*/30 * * * *'
+    # 5분 간격 (GitHub Actions 스케줄의 최소 간격, UTC 기준)
+    - cron: '*/5 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
