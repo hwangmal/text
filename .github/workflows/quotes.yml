@@ -179,6 +179,7 @@ jobs:
                   "chg": round2(chg),
                   "source": "naver",
                   "asOf": d.get("localTradedAt") or iso_kst(),
+                  "status": d.get("marketStatus") or "",
               }
 
 
@@ -203,10 +204,19 @@ jobs:
                   price = num(closes[-1])
               if price <= 0:
                   raise RuntimeError("yahoo: no price")
-              prev = num(meta.get("chartPreviousClose") or meta.get("previousClose"))
-              if prev <= 0 and len(closes) >= 2:
+              # 등락률은 '전일 종가 대비'. range=2d 의 chartPreviousClose 는 범위 시작 전날
+              # (=이틀 전) 종가라 그대로 쓰면 등락률이 2일치로 부풀려진다. (TQQQ 52.27 = +3.77% ❌ → -1.62% ✔)
+              # 1순위 regularMarketChangePercent, 2순위 마지막 두 종가, 3순위 chartPreviousClose.
+              chg = None
+              pct = meta.get("regularMarketChangePercent")
+              if isinstance(pct, (int, float)):
+                  chg = float(pct)
+              if chg is None and len(closes) >= 2 and num(closes[-2]) > 0:
                   prev = num(closes[-2])
-              chg = ((price - prev) / prev * 100.0) if prev > 0 else num(meta.get("regularMarketChangePercent"))
+                  chg = (price - prev) / prev * 100.0
+              if chg is None:
+                  prev = num(meta.get("chartPreviousClose") or meta.get("previousClose"))
+                  chg = ((price - prev) / prev * 100.0) if prev > 0 else 0.0
               t = meta.get("regularMarketTime")
               as_of = (datetime.fromtimestamp(int(t), KST).isoformat(timespec="seconds") if t else iso_kst())
               market = "JP" if symbol.upper().endswith(".T") else ("KR" if symbol.upper().endswith((".KS", ".KQ")) else "US")
@@ -220,6 +230,29 @@ jobs:
                   "source": "yahoo",
                   "asOf": as_of,
               }
+
+
+          def fetch_kr_spark_chg(codes):
+              """장 개시 전(PREOPEN)에는 네이버가 등락률 0.00% 를 준다.
+              야후 spark(range=1d)의 전일 종가(chartPreviousClose)로 직전 거래일 등락률을 받아 온다.
+              → {코드: 등락률%}. 한 번의 요청으로 전 종목을 받는다."""
+              out = {}
+              for suffix in (".KS", ".KQ"):
+                  left = [c for c in codes if c not in out]
+                  if not left:
+                      break
+                  url = ("https://query1.finance.yahoo.com/v8/finance/spark?symbols=" +
+                         ",".join(urllib.parse.quote(c + suffix) for c in left) +
+                         "&range=1d&interval=1d")
+                  j = get_json(url)
+                  for c in left:
+                      row = (j or {}).get(c + suffix) or {}
+                      closes = [x for x in (row.get("close") or []) if isinstance(x, (int, float)) and x > 0]
+                      prev = num(row.get("chartPreviousClose") or row.get("previousClose"))
+                      if not closes or prev <= 0:
+                          continue
+                      out[c] = round2((num(closes[-1]) - prev) / prev * 100.0)
+              return out
 
 
           def fetch_kr(code):
@@ -312,10 +345,14 @@ jobs:
                   price = num(closes[-1])
               if price <= 0:
                   raise RuntimeError("vix: no price")
-              prev = num(meta.get("chartPreviousClose") or meta.get("previousClose"))
-              if prev <= 0 and len(closes) >= 2:
-                  prev = num(closes[-2])
-              chg = round2((price - prev) / prev * 100.0) if prev > 0 else 0.0
+              # range=5d 라 chartPreviousClose 는 5거래일 전 종가 — '전일'로 쓰면 안 된다.
+              # 전일 종가는 마지막 직전 봉 종가(closes[-2]).
+              prev = num(closes[-2]) if len(closes) >= 2 else num(meta.get("chartPreviousClose") or meta.get("previousClose"))
+              pct = meta.get("regularMarketChangePercent")
+              if isinstance(pct, (int, float)):
+                  chg = round2(float(pct))
+              else:
+                  chg = round2((price - prev) / prev * 100.0) if prev > 0 else 0.0
               t = meta.get("regularMarketTime")
               as_of = datetime.fromtimestamp(int(t), KST).isoformat(timespec="seconds") if t else iso_kst()
               zone, level = vix_zone(price)
@@ -518,10 +555,29 @@ jobs:
               for code in KR_CODES:
                   try:
                       quotes[code] = fetch_kr(code)
+                      # 장 개시 전(PREOPEN)에는 네이버가 '전일 종가 + 등락률 0.00%' 를 준다.
+                      # 가격이 곧 전일 종가라, 그대로 쓰면 매일 아침 전 종목이 0.00% 로 보인다.
+                      if quotes[code].get("status") == "PREOPEN" and not num(quotes[code].get("chg")):
+                          old = ((prev_doc or {}).get("quotes") or {}).get(code) or {}
+                          if num(old.get("chg")):
+                              quotes[code]["chg"] = round2(num(old.get("chg")))
                       print("OK   KR  %-8s %12s %6s%%  %s" % (code, quotes[code]["price"], quotes[code]["chg"], quotes[code]["name"][:26]))
                   except Exception as e:  # noqa: BLE001
                       fails.append({"ticker": code, "market": "KR", "reason": str(e)})
                       print("FAIL KR  %-8s %s" % (code, e))
+
+              # 장 개시 전이라 등락률이 0.00% 인 종목은 직전 거래일 등락률로 채운다.
+              preopen = [c for c in quotes
+                         if quotes[c].get("status") == "PREOPEN" and not num(quotes[c].get("chg"))]
+              if preopen:
+                  try:
+                      spark_chg = fetch_kr_spark_chg(preopen)
+                      for c, v in spark_chg.items():
+                          if c in quotes and num(v):
+                              quotes[c]["chg"] = round2(v)
+                              print("FIX  KR  %-8s 장 개시 전 → 직전 거래일 등락률 %6s%%" % (c, quotes[c]["chg"]))
+                  except Exception as e:  # noqa: BLE001
+                      print("WARN KR  장 개시 전 등락률 조회 실패: %s" % e)
 
               for sym in JP_SYMBOLS + US_SYMBOLS:
                   try:
