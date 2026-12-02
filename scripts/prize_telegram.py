@@ -689,6 +689,45 @@ def to_item(row, now):
     }
 
 
+def git_commit_events(path, now):
+    """GitHub Actions 안에서는 events.json 을 스스로 커밋·푸시한다.
+
+    워크플로는 seen.json 만 커밋하도록 만들어져 있어도, 데이터 파일이 매일
+    저장소에 남도록 스크립트가 직접 올린다. (로컬 실행에는 영향 없음)
+    """
+    if (os.environ.get("GITHUB_ACTIONS") or "") != "true":
+        return
+    if (os.environ.get("PRIZE_NO_COMMIT") or "") == "1":
+        return
+    import subprocess
+
+    def run(*a):
+        return subprocess.run(a, capture_output=True, text=True)
+
+    branch = os.environ.get("GITHUB_REF_NAME") or "main"
+    if run("git", "add", path).returncode != 0:
+        print("WARN     git add %s 실패" % path)
+        return
+    if not (run("git", "status", "--porcelain", "--", path).stdout or "").strip():
+        print("GIT      %s 변경 없음" % path)
+        return
+    c = run("git", "-c", "user.name=github-actions[bot]",
+            "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+            "commit", "-m", "chore(prize): 오늘 마감 경품 갱신 %s" % now.strftime("%Y-%m-%d %H:%M KST"))
+    if c.returncode != 0:
+        print("WARN     events.json 커밋 실패: %s" % (c.stderr or c.stdout)[:200])
+        return
+    for i in range(3):
+        p = run("git", "push", "origin", "HEAD:%s" % branch)
+        if p.returncode == 0:
+            print("GIT      %s 푸시 완료" % path)
+            return
+        print("WARN     push 재시도 %d: %s" % (i + 1, (p.stderr or "")[:160]))
+        run("git", "pull", "--rebase", "--autostash", "origin", branch)
+        time.sleep(3)
+    print("WARN     %s 푸시 실패" % path)
+
+
 # ------------------------------------------------------------------ 본체
 def main():
     global MIN_VALUE
@@ -815,6 +854,8 @@ def main():
     if not args.no_json:
         payload = write_events_json(args.json_path, items, now, len(rows))
         print("JSON     %s → %d건 (%s)" % (args.json_path, len(items), payload["generatedAt"]))
+        if not (args.dry_run or args.source or args.any_day):
+            git_commit_events(args.json_path, now)
 
     # ---- 텔레그램 (기본 OFF)
     sent_ids, send_failed = [], False
