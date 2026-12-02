@@ -2901,13 +2901,42 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     return 'https://m.stock.naver.com/api/stock/' + code + '/basic';
   }
   /* 국내 종목 실시간 — ① 종목별 m.stock basic을 바로 병렬로(4개씩) 부르고,
-     ② 그것이 실패해 빈 종목만 묶음(폴링)으로 한 번 더 받습니다.
-     폴링 API는 한 번에 여러 종목을 주지만 가끔 10초 넘게 늘어져서(그동안 1시간 전 값이 보임)
-     기다리지 않고, 응답이 빠른 m.stock basic을 1순위로 씁니다. */
+     ② 빠진 종목은 네이버 폴링(묶음)으로, ③ 그래도 빠지면 야후(360750.KS) 묶음으로 맺습니다.
+     네이버 폴링 API는 한 번에 여러 종목을 주지만 가끔 10초 넘게 늘어져서(그동안 1시간 전 값이 보임)
+     기다리지 않고, 응답이 빠른 m.stock basic을 1순위로 씁니다.
+     모두 실패한 종목만 아래 quotes.json 값을 그대로 씁니다. */
   var KR_CODE_MS = [2800, 1200, 1200, 1200];  /* jina → 프록시 순서별 지연 상한 */
   var KR_POLL_MS = 2600;
-  var KR_TOTAL_MS = 4500;   /* 국내 조회 전체 상한 */
+  var KR_TOTAL_MS = 5000;   /* 국내 조회 전체 상한 */
   var KR_PARALLEL = 4;
+
+  function krSparkUrl(codes) {
+    return 'https://query1.finance.yahoo.com/v8/finance/spark?symbols=' +
+      codes.map(function (c) { return c + '.KS'; }).join(',') + '&range=1d&interval=1d';
+  }
+  /* 야후 spark 응답({ '360750.KS': {close:[...], chartPreviousClose} }) → { code: quote } */
+  function parseKrSpark(j, codes) {
+    if (!j || typeof j !== 'object') return null;
+    var got = {};
+    codes.forEach(function (c) {
+      var row = j[c + '.KS'] || j[c] || null;
+      if (!row) return;
+      var closes = row.close || [];
+      var price = 0;
+      for (var k = closes.length - 1; k >= 0; k--) {
+        if (PD.num(closes[k]) > 0) { price = PD.num(closes[k]); break; }
+      }
+      if (!(price > 0)) return;
+      var prev = PD.num(row.chartPreviousClose, 0);
+      got[c] = {
+        price: price,
+        chg: prev > 0 ? PD.round(((price - prev) / prev) * 100, 2) : null,
+        asOf: '', status: '', name: '', source: 'yahoo'
+      };
+    });
+    return Object.keys(got).length ? got : null;
+  }
+
   function fetchKrLiveMany(codes, alive) {
     var list = [];
     (codes || []).forEach(function (c) {
@@ -2934,22 +2963,33 @@ table.holdings tfoot td:first-child { color: var(--muted); }
         filled++;
         if (filled >= need) done();
       }
+      function missing() {
+        return list.filter(function (c) { return !got[c]; });
+      }
 
       /* ① 종목별 basic — 종목마다 동시에(4개씩) 부르고 응답 오는 대로 반영 */
       mapLimit(list, KR_PARALLEL, function (c) {
         return firstOKLoose(liveUrls(bust(naverBasicUrl(c))), parseNaverBasic, KR_CODE_MS, alive)
           .then(function (q) { put(c, q); }, function () { return null; });
       }).then(function () {
-        if (settled) return;
-        var rest = list.filter(function (c) { return !got[c]; });
-        if (!rest.length) { done(); return; }
-        /* ② 빈 종목만 묶음 폴링으로 마지막 시도 */
-        firstOKLoose(['https://r.jina.ai/' + bust(naverUrl(rest))], parseNaverLiveMany, KR_POLL_MS, alive)
+        var rest = missing();
+        if (!rest.length || settled) return null;
+        /* ② 빠진 종목만 네이버 폴링(묶음)으로 한 번 더 */
+        return firstOKLoose(['https://r.jina.ai/' + bust(naverUrl(rest))], parseNaverLiveMany, KR_POLL_MS, alive)
           .then(function (map) {
             rest.forEach(function (c) { if (map[c]) put(c, map[c]); });
-            done();
-          }, function () { done(); });
-      });
+          }, function () { return null; })
+          .then(function () {
+            var left = missing();
+            if (!left.length || settled) return null;
+            /* ③ 그래도 빠지면 야후 묶음(한 번에 전 종목) */
+            return firstOKLoose(['https://r.jina.ai/' + bust(krSparkUrl(left))], function (j) {
+              return parseKrSpark(j, left);
+            }, KR_POLL_MS, alive).then(function (map) {
+              left.forEach(function (c) { if (map[c]) put(c, map[c]); });
+            }, function () { return null; });
+          });
+      }).then(function () { done(); }, function () { done(); });
     });
   }
 
