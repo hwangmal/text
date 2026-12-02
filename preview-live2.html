@@ -2898,9 +2898,13 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   function naverBasicUrl(code) {
     return 'https://m.stock.naver.com/api/stock/' + code + '/basic';
   }
-  /* 국내 종목 실시간 — ① 묶음(폴링) 3초 → ② 빠진 종목만 종목별 basic(병렬 3) */
-  var KR_POLL_MS = 2600;
-  var KR_CODE_MS = 3200;
+  /* 국내 종목 실시간 — ① 묶음(폴링)과 ② 종목별 basic을 거의 동시에 시작해 먼저 오는 값을 씁니다.
+     ①이 0.9초 안에 다 오면 ②는 아예 호출하지 않습니다(프록시 호출 최소화).
+     ①이 느리거나(가끔 10초 넘게 늘어짐) 일부가 빠지면 ②가 그 종목을 바로 매줍니다. */
+  var KR_POLL_MS = 2600;   /* ① 폴링 지연 상한 */
+  var KR_CODE_MS = 3200;   /* ② 종목별 지연 상한 */
+  var KR_HEAD_START_MS = 900;  /* ①에 주는 우선 시간 */
+  var KR_TOTAL_MS = 7000;      /* 국내 조회 전체 상한 */
   function fetchKrLiveMany(codes, alive) {
     var list = [];
     (codes || []).forEach(function (c) {
@@ -2910,24 +2914,54 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     var got = {};
     if (!list.length) return Promise.resolve(got);
 
-    function oneByOne(pending) {
-      if (!pending.length) return Promise.resolve(got);
-      return mapLimit(pending, 3, function (c) {
-        return firstOKLoose(liveUrls(bust(naverBasicUrl(c))), parseNaverBasic, KR_CODE_MS, alive).then(function (q) {
-          got[c] = q;
-        }, function () { return null; });
-      }).then(function () { return got; });
-    }
+    var need = list.length;
+    var filled = 0;
+    var settled = false;
+    var headTimer = null;
 
-    return firstOKLoose(['https://r.jina.ai/' + bust(naverUrl(list))], parseNaverLiveMany, KR_POLL_MS, alive).then(function (map) {
-      var pending = [];
-      list.forEach(function (c) {
-        if (map[c]) got[c] = map[c];
-        else pending.push(c);
+    return new Promise(function (resolve) {
+      var cap = setTimeout(function () { done(); }, KR_TOTAL_MS);
+      function done() {
+        if (settled) return;
+        settled = true;
+        clearTimeout(cap);
+        clearTimeout(headTimer);
+        resolve(got);
+      }
+      function put(code, q) {
+        if (!q || got[code]) return;
+        got[code] = q;
+        filled++;
+        if (filled >= need) done();
+      }
+
+      /* ① 묶음 폴링(1회) */
+      var pollP = firstOKLoose(['https://r.jina.ai/' + bust(naverUrl(list))], parseNaverLiveMany, KR_POLL_MS, alive)
+        .then(function (map) {
+          list.forEach(function (c) { if (map[c]) put(c, map[c]); });
+        }, function () { return null; });
+
+      /* ② 종목별 basic — 아직 빈 종목만, 한 번만(중복 호출 방지) */
+      var oneP = null;
+      function startOne() {
+        if (settled || oneP) return;
+        var rest = list.filter(function (c) { return !got[c]; });
+        if (!rest.length) return;
+        oneP = mapLimit(rest, 2, function (c) {
+          return firstOKLoose(liveUrls(bust(naverBasicUrl(c))), parseNaverBasic, KR_CODE_MS, alive).then(function (q) {
+            put(c, q);
+          }, function () { return null; });
+        });
+      }
+
+      /* ①이 늦어지면 0.9초에 ②를 먼저 시작합니다. */
+      headTimer = setTimeout(startOne, KR_HEAD_START_MS);
+
+      pollP.then(function () {
+        if (settled) return;
+        startOne();
+        (oneP || Promise.resolve()).then(function () { done(); });
       });
-      return oneByOne(pending);
-    }, function () {
-      return oneByOne(list.slice());
     });
   }
 
