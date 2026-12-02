@@ -3,13 +3,14 @@
 """
 prize_telegram.py — 경품 사이트 고가 이벤트를 텔레그램으로 보내는 수집기
 
-수집원: 이벤트하우스 (https://www.eventhouse.kr/site/index.php)
+수집원: 이벤트하우스 (https://www.eventhouse.kr/site/index.php?view=4 — '오늘마감' 목록)
   - 해외·클라우드 IP에서도 403 없이 열리는 것을 확인한 사이트 (2026-12-02 확인)
   - 목록 HTML 안에 주최사·경품내역·응모기간·발표일이 모두 들어 있어 상세 페이지를
     따로 열지 않아도 된다.
 
 보내는 기준 (사용자 지정)
-  · 경품에 '네이버페이' 또는 '올리브영' 이 있으면 금액과 무관하게 전부
+  · 마감일이 오늘(KST)인 이벤트만
+  · 그중 경품에 '네이버페이' 또는 '올리브영' 이 있으면 금액과 무관하게 전부
   · 또는 경품 금액이 5만 원 이상 (예: '신세계상품권 5만원권', '18만 원 상당')
   · 또는 5만 원 이상대 품목·브랜드 (갤럭시·아이패드·에어팟·다이슨·백화점상품권·숙박권 등)
   · 커피·아메리카노·5천원권 같은 소액은 제외
@@ -50,6 +51,7 @@ from datetime import datetime, timedelta, timezone
 KST = timezone(timedelta(hours=9))
 BASE = "https://www.eventhouse.kr"
 LIST_PATH = "/site/index.php"
+LIST_VIEW = "4"      # 4 = 오늘마감
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 
@@ -132,8 +134,10 @@ def parse_list(page_html):
         if not tok or not no:
             continue
 
-        subject = strip_tags(first(r"class='list_subject'[^>]*>(.*?)</div>", chunk))
-        # 제목 끝의 'N <당첨자수>' 제거
+        subj_raw = first(r"class='list_subject'[^>]*>(.*?)</div>", chunk)
+        # 제목 뒤에 붙는 당첨자수 <sup> 와 'N' 표식을 먼저 들어낸다
+        subj_raw = re.sub(r"(?is)<sup[^>]*>.*?</sup>", " ", subj_raw)
+        subject = strip_tags(subj_raw)
         subject = re.sub(r"\s*N\s+[\d,]+\s*$", "", subject).strip()
 
         host = strip_tags(first(r"td_name_r'>\s*<a[^>]*>(.*?)</a>", chunk))
@@ -153,7 +157,7 @@ def parse_list(page_html):
             "prize": prize,
             "period": period,
             "announce": announce,
-            "day": strip_tags(first(r"class='list_day'>(.*?)</div>", chunk)),
+            "day": strip_tags(first(r"class='list_day(?:_t)?'>(.*?)</div>", chunk)),
             "url": "%s/site/fgo.php?fnum=%s&go=2" % (BASE, urllib.parse.quote(tok)),
         })
     return out
@@ -268,8 +272,8 @@ def esc(s):
 
 def build_messages(items, now):
     items = sorted(items, key=lambda x: (x["deadline"] or "9999"))
-    head = "🎁 <b>오늘의 고가 경품 " + str(len(items)) + "건</b>  (" + now.strftime("%m-%d %H:%M") + ")\n"
-    head += "네이버페이·올리브영은 금액 무관 · 그 외 5만 원 이상\n"
+    head = "🎁 <b>오늘 마감 고가 경품 " + str(len(items)) + "건</b>  (" + now.strftime("%m-%d %H:%M") + ")\n"
+    head += now.strftime("%m/%d") + " 24:00 마감 · 네이버페이·올리브영은 금액 무관, 그 외 5만 원 이상\n"
 
     blocks, ids = [], []
     for i, it in enumerate(items, 1):
@@ -356,6 +360,7 @@ def main():
     ap.add_argument("--seen", default=SEEN_PATH)
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--max-items", type=int, default=MAX_ITEMS)
+    ap.add_argument("--any-day", action="store_true", help="마감일과 무관하게 (테스트용)")
     args = ap.parse_args()
     MIN_VALUE = args.min_value
 
@@ -370,7 +375,7 @@ def main():
         print("로컬 파일 파싱: %s → %d건" % (args.source, len(rows)))
     else:
         for p in range(1, max(1, args.pages) + 1):
-            url = "%s%s?p=%d&page=%d" % (BASE, LIST_PATH, p, p)
+            url = "%s%s?view=%s&p=%d&page=%d" % (BASE, LIST_PATH, LIST_VIEW, p, p)
             try:
                 page = http_get(url)
             except Exception as e:  # noqa: BLE001
@@ -403,6 +408,9 @@ def main():
         row["reason"] = why
         row["tags"] = tags
         row["end"] = end_date(row, now)
+        # 마감일이 오늘(KST)인 것만 — 마감일을 못 읽은 이벤트는 보내지 않는다
+        if not args.any_day and (not row["end"] or row["end"].date() != now.date()):
+            continue
         row["deadline"] = row["end"].isoformat() if row["end"] else None
         picked.append(row)
 
@@ -414,7 +422,7 @@ def main():
         uniq.append(it)
     picked = uniq[: args.max_items]
 
-    print("필터     스캔 %d · 조건충족 %d · 이미보냄 %d · 이번발송 %d"
+    print("필터     스캔 %d · 오늘마감+조건충족 %d · 이미보냄 %d · 이번발송 %d"
           % (len(rows), len(picked) + dup, dup, len(picked)))
 
     sent_ids, send_failed = [], False
