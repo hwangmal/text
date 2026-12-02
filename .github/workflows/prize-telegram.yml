@@ -1,0 +1,90 @@
+# prize-telegram.yml — 고가 경품 → 텔레그램 (매일 09:00 KST)
+#
+# · 이벤트하우스(eventhouse.kr) 목록에서
+#     ① 네이버페이·올리브영이 걸린 이벤트(금액 무관)
+#     ② 5만 원 이상 상당 경품
+#     ③ 갤럭시·에어팟·다이슨·백화점상품권 같은 프리미엄 품목
+#   만 골라 텔레그램으로 보냅니다.
+# · 이미 보낸 이벤트는 seen.json 으로 걸러 중복 발송하지 않습니다.
+# · 수동 실행: Actions 탭 → prize-telegram → Run workflow
+#
+# 필요한 저장소 Secret (Settings → Secrets and variables → Actions)
+#   TELEGRAM_BOT_TOKEN   BotFather 가 준 봇 토큰
+#   TELEGRAM_CHAT_ID     받을 대화 id
+
+name: prize-telegram
+
+on:
+  schedule:
+    # 09:00 KST = 00:00 UTC
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '이미 보낸 이벤트도 다시 보내기'
+        type: boolean
+        default: false
+      dry_run:
+        description: '드라이런 (전송 없이 로그만)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prize-telegram
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 수집 · 필터 · 텔레그램 발송
+        id: fetch
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PRIZE_PAGES: '2'
+          PRIZE_MAX_ITEMS: '25'
+          PRIZE_SEEN: seen.json
+          PRIZE_FORCE: ${{ inputs.force && '1' || '' }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python3 scripts/prize_telegram.py --dry-run
+          else
+            python3 scripts/prize_telegram.py
+          fi
+
+      - name: seen.json 커밋
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ ! -f seen.json ]; then echo "seen.json 없음 — 건너뜀"; exit 0; fi
+          git add seen.json
+          if git diff --cached --quiet -- seen.json; then
+            echo "변경 없음 — 커밋하지 않습니다."
+            exit 0
+          fi
+          git commit -m "chore(prize): 발송 기록 갱신 $(date -u '+%Y-%m-%d %H:%M UTC')"
+          branch="${GITHUB_REF_NAME:-main}"
+          git push origin "HEAD:${branch}"
+
+      - name: 결과 요약
+        if: always()
+        run: |
+          echo "수집 단계 결과: ${{ steps.fetch.outcome }}"
+          if [ "${{ steps.fetch.outcome }}" = "failure" ]; then
+            echo "::warning::경품 수집이 실패했습니다. 로그의 FAIL 줄을 확인하세요."
+          fi
