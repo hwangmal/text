@@ -2494,7 +2494,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
         '<p><b>기록은 이 브라우저에 자동 저장됩니다.</b> localStorage 키 <code>' + esc(PD.STORAGE_KEY) + '</code>' +
           (PD.profile ? ' (프로필 <b>' + esc(PD.profile) + '</b>)' : '') +
           ' · 다른 기기나 브라우저로 옮길 때는 상단의 내보내기(JSON) / 가져오기, 또는 <b>동기화</b> 버튼을 쓰세요.</p>' +
-        '<p class="foot-dim">상단 <b>시세 새로고침</b>을 누르면 <b>코인·환율은 업비트·환율 API에서 바로(실시간)</b>, 주식·ETF는 5분마다 자동 수집된 quotes.json에서 채웁니다(1분 쿨타임). 조회가 막히면 시세 도우미로 직접 입력하세요. 배당·수익률은 입력값 기준 추정치입니다.</p>' +
+        '<p class="foot-dim">상단 <b>시세 새로고침</b>을 누르면 <b>국내 ETF·코인·환율은 네이버·업비트·환율 API에서 바로(실시간)</b>, 해외 주식·ETF는 야후에서 마찬가지로 바로 받아옵니다(1분 쿨타임). 조회가 막히면 5분마다 자동 수집된 quotes.json 값으로 대신하고, 그것도 없으면 시세 도우미로 직접 입력하세요. 배당·수익률은 입력값 기준 추정치입니다.</p>' +
         '<p class="foot-dim">맨 위 <b>시장 심리 · 밸류에이션</b> 카드의 VIX·CNN 공포·탐욕 지수·버핏지수도 같은 quotes.json에서 읽어 자동으로 갱신됩니다(출처·기준 시각은 카드 안에 표시).</p>' +
       '</footer>' +
       '</main>';
@@ -2798,6 +2798,121 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     return next();
   }
 
+  /* ------------------------------------------------ 국내 ETF 실시간 (네이버)
+     코인·환율처럼 누를 때마다 바로 받아옵니다. 네이버 금융 API는 CORS 헤더를 주지 않아
+     브라우저에서 그대로 부를 수 없으므로 프록시(r.jina.ai 우선)를 거칩니다.
+     종목 코드를 쉼표로 묶어 한 번에 받고, 묶음 조회가 막히면 하나씩 다시 시도합니다.
+     모두 실패하면 아래 quotes.json 값을 그대로 씁니다(안전 폴백). */
+
+  /* 프록시가 앞에 붙이는 머리말을 떼고 JSON만 파싱합니다. */
+  function looseJSON(t) {
+    var s = String(t == null ? '' : t).replace(/^\uFEFF/, '').replace(/^\s+/, '');
+    var i = s.search(/[\[{]/);
+    if (i < 0) throw new Error('JSON이 아니에요');
+    return JSON.parse(s.slice(i));
+  }
+  function getJSONLoose(url, ms) {
+    return fetchText(url, ms).then(looseJSON);
+  }
+  function firstOKLoose(urls, parse, ms, alive) {
+    var i = 0;
+    function next() {
+      if (alive && !alive()) return Promise.reject(new Error('시간 초과'));
+      if (i >= urls.length) return Promise.reject(new Error('모든 경로 실패'));
+      var u = urls[i++];
+      return getJSONLoose(u, ms).then(function (j) {
+        var v = parse(j);
+        if (v == null) throw new Error('형식이 달라요');
+        return v;
+      }).catch(function () { return next(); });
+    }
+    return next();
+  }
+  /* 실시간 조회용 경로 — jina(빠름) 먼저, 그다음 다른 프록시들. */
+  function liveUrls(u) {
+    return ['https://r.jina.ai/' + u].concat(proxyUrls(u));
+  }
+
+  /* 네이버 실시간 응답 한 건 → { price, chg, asOf, status } */
+  function parseNaverLive(j) {
+    var d = (j && j.datas && j.datas[0]) || null;
+    if (!d) return null;
+    var price = PD.num(d.closePriceRaw || d.closePrice);
+    if (!(price > 0)) return null;
+    var chg = (d.fluctuationsRatioRaw != null) ? PD.num(d.fluctuationsRatioRaw) : PD.num(d.fluctuationsRatio);
+    return {
+      price: price,
+      chg: PD.round(chg, 2),
+      asOf: d.localTradedAt || '',
+      status: d.marketStatus || '',
+      name: d.stockName || ''
+    };
+  }
+  function parseNaverLiveMany(j) {
+    var rows = (j && j.datas) || null;
+    if (!rows || !rows.length) return null;
+    var got = {};
+    rows.forEach(function (d) {
+      var code = String(d.itemCode || d.symbolCode || '').trim();
+      var q = parseNaverLive({ datas: [d] });
+      if (!code || !q) return;
+      got[code] = q;
+    });
+    return Object.keys(got).length ? got : null;
+  }
+  function naverUrl(codes) {
+    return 'https://polling.finance.naver.com/api/realtime/domestic/stock/' + codes.join(',');
+  }
+  /* 국내 종목 실시간 — 코드 여러 개를 한 번에 조회하고, 빠진 것만 하나씩 재시도 */
+  function fetchKrLiveMany(codes, alive) {
+    var list = [];
+    (codes || []).forEach(function (c) {
+      c = String(c || '').trim();
+      if (/^\d{6}$/.test(c) && list.indexOf(c) < 0) list.push(c);
+    });
+    var got = {};
+    if (!list.length) return Promise.resolve(got);
+
+    function oneByOne(pending) {
+      if (!pending.length) return Promise.resolve(got);
+      return mapLimit(pending, 2, function (c) {
+        return firstOKLoose(liveUrls(naverUrl([c])), parseNaverLive, 7000, alive).then(function (q) {
+          got[c] = q;
+        }, function () { return null; });
+      }).then(function () { return got; });
+    }
+
+    return firstOKLoose(liveUrls(naverUrl(list)), parseNaverLiveMany, 9000, alive).then(function (map) {
+      var pending = [];
+      list.forEach(function (c) {
+        if (map[c]) got[c] = map[c];
+        else pending.push(c);
+      });
+      return oneByOne(pending);
+    }, function () {
+      return oneByOne(list);
+    });
+  }
+
+  /* 해외 종목은 프록시(jina) 한 경로만 짧게 시도하고, 실패하면 quotes.json 값을 씁니다. */
+  function fetchEquityViaProxy(h, alive) {
+    var syms = symbolAttempts(h);
+    if (!syms.length) return Promise.reject(new Error('티커 없음'));
+    var i = 0;
+    function next() {
+      if (alive && !alive()) return Promise.reject(new Error('시간 초과'));
+      if (i >= syms.length) return Promise.reject(new Error('티커를 못 찾았어요'));
+      var s = syms[i++];
+      var url = 'https://r.jina.ai/https://query1.finance.yahoo.com/v8/finance/chart/' +
+        encodeURIComponent(s) + '?interval=1d&range=2d';
+      return firstOKLoose([url], parseYahoo, 6000, alive).then(function (q) {
+        q.symbol = s;
+        return q;
+      }).catch(function () { return next(); });
+    }
+    return next();
+  }
+
   /* ------------------------------------------- 자동 수집 quotes.json (CORS 없음)
      GitHub Actions가 5분마다 저장소 루트의 quotes.json 을 새로 씁니다(주식·ETF용).
      같은 도메인의 파일이라 프록시 없이 그대로 읽을 수 있어요.
@@ -2864,11 +2979,10 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       try { window.localStorage.setItem(PD.QUOTES_KEY, JSON.stringify(info)); } catch (e) { /* noop */ }
     },
     /* state의 종목·환율을 갱신해 요약을 돌려줍니다(저장은 호출한 쪽에서).
-       1) 주식·ETF는 같은 도메인의 quotes.json(5분 주기 자동 수집본)에서 읽고,
-          파일에 없는 종목만 Yahoo로 직접 조회합니다.
-       2) 코인과 환율은 quotes.json에 값이 있어도 항상 업비트·환율 API로 직접 조회해
-          최신값으로 덮어씁니다(실시간).
-       3) 직접 조회가 실패한 코인·환율만 quotes.json 값으로 대신합니다. */
+       1) 국내 ETF·주식은 네이버 금융 실시간 시세를 바로 조회해 덮어쓰고,
+          해외 종목은 야후를 프록시로 짧게 조회해 덮어씁니다.
+       2) 코인과 환율은 quotes.json에 값이 있어도 항상 업비트·환율 API로 직접 조회합니다.
+       3) 실시간 조회가 실패한 종목만 같은 도메인의 quotes.json(자동 수집본) 값으로 대신합니다. */
     refresh: function (state) {
       directBlocked = false;
       var all = state.holdings.filter(function (h) {
@@ -2895,11 +3009,25 @@ table.holdings tfoot td:first-child { color: var(--muted); }
           liveCount: 0,
           coinLive: 0,
           coinFile: 0,
+          krLive: 0,
+          overseasLive: 0,
           asOf: (doc && (doc.atLabel || doc.generatedAtKst)) || ''
         };
 
         var coins = all.filter(function (h) { return h.market === 'CRYPTO'; });
         var stocks = all.filter(function (h) { return h.market !== 'CRYPTO'; });
+
+        /* 국내 종목 코드(6자리)와 해외 종목을 나눠 둡니다. */
+        var krCodes = [];
+        var overseas = [];
+        stocks.forEach(function (h) {
+          var t = String(h.ticker || '').trim();
+          if (h.market === 'KR' && /^\d{6}$/.test(t)) {
+            if (krCodes.indexOf(t) < 0) krCodes.push(t);
+            return;
+          }
+          if (t) overseas.push(h);
+        });
 
         /* 주식·ETF: quotes.json(자동 수집) 우선, 파일에 없는 종목만 Yahoo 직통 */
         var restStocks = [];
@@ -2930,9 +3058,28 @@ table.holdings tfoot td:first-child { color: var(--muted); }
             return { ok: false, h: h, reason: (err && err.message) || '조회 실패' };
           });
         });
+        /* 국내 ETF·주식 실시간(네이버) + 해외 종목 실시간(야후 프록시) */
+        var krP = krCodes.length ? fetchKrLiveMany(krCodes, alive) : Promise.resolve({});
+        var overseasP = overseas.length ? mapLimit(overseas, 3, function (h) {
+          return fetchEquityViaProxy(h, alive).then(function (q) {
+            return { ok: true, h: h, q: q };
+          }, function (err) {
+            return { ok: false, h: h, reason: (err && err.message) || '조회 실패' };
+          });
+        }) : Promise.resolve([]);
 
-        return Promise.all([fxP, coinP, stockP]).then(function (res) {
-          var fxRes = res[0], coinRes = res[1], stockRes = res[2];
+        return Promise.all([fxP, coinP, stockP, krP, overseasP]).then(function (res) {
+          var fxRes = res[0], coinRes = res[1], stockRes = res[2], krRes = res[3] || {}, overseasRes = res[4] || [];
+          /* 이미 잡은 종목은 다시 넣지 않고, 파일 값이면 실시간 값으로 갈아끼웁니다. */
+          function putQuote(rec) {
+            for (var i = 0; i < summary.quotes.length; i++) {
+              if (summary.quotes[i].id !== rec.id) continue;
+              if (summary.quotes[i].static) summary.staticCount--;
+              summary.quotes[i] = rec;
+              return;
+            }
+            summary.quotes.push(rec);
+          }
           if (fxRes.ok && fxRes.fx) { summary.fx = fxRes.fx; summary.fxLive = true; }
           else if (docFx) { summary.fx = docFx; summary.fxFromFile = true; }
 
@@ -2957,10 +3104,32 @@ table.holdings tfoot td:first-child { color: var(--muted); }
             }
             summary.fail.push({ id: f.h.id, name: f.h.name, ticker: f.h.ticker, reason: f.reason });
           });
+          /* 국내 ETF·주식: 네이버 실시간 값으로 갈아끼웁니다(실패한 종목은 파일 값 그대로). */
+          var krLive = 0;
+          stocks.forEach(function (h) {
+            var code = String(h.ticker || '').trim();
+            var q = (h.market === 'KR') ? krRes[code] : null;
+            if (!q) return;
+            putQuote({ id: h.id, name: h.name, ticker: h.ticker, price: q.price, chg: q.chg, source: 'naver', asOf: q.asOf || '', static: false });
+            krLive++;
+          });
+          summary.krLive = krLive;
+          summary.liveCount += krLive;
+
+          /* 해외 종목: 프록시로 받은 실시간 값이 있으면 갈아끼웁니다. */
+          var overseasLive = 0;
+          overseasRes.forEach(function (r) {
+            if (!r || !r.ok) return;
+            putQuote({ id: r.h.id, name: r.h.name, ticker: r.h.ticker, price: r.q.price, chg: r.q.chg, source: 'yahoo', symbol: r.q.symbol, static: false });
+            overseasLive++;
+          });
+          summary.overseasLive = overseasLive;
+          summary.liveCount += overseasLive;
+
           stockRes.forEach(function (r) {
             if (!r) return;
             if (!r.ok) { summary.fail.push({ id: r.h.id, name: r.h.name, ticker: r.h.ticker, reason: r.reason }); return; }
-            summary.quotes.push({ id: r.h.id, name: r.h.name, ticker: r.h.ticker, price: r.q.price, chg: r.q.chg, source: 'yahoo', symbol: r.q.symbol, static: false });
+            putQuote({ id: r.h.id, name: r.h.name, ticker: r.h.ticker, price: r.q.price, chg: r.q.chg, source: 'yahoo', symbol: r.q.symbol, static: false });
             summary.liveCount++;
           });
           return summary;
@@ -3571,7 +3740,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       PD.quotes.markRun({
         at: Date.now(), ok: applied, fail: s.fail.length,
         asOf: s.asOf || '', fromFile: !!s.fromFile,
-        liveAt: (s.fxLive || s.coinLive) ? PD.num(s.at) : 0
+        liveAt: (s.fxLive || s.coinLive || s.krLive || s.overseasLive) ? PD.num(s.at) : 0
       });
       ui.quotesAsOf = s.asOf || '';
       commit();
@@ -3584,8 +3753,10 @@ table.holdings tfoot td:first-child { color: var(--muted); }
         return;
       }
       var parts = [];
-      if (s.staticCount) parts.push('주식·ETF ' + s.staticCount + '종목' + (s.asOf ? '(' + s.asOf + ')' : ''));
+      if (s.staticCount) parts.push('주식·ETF ' + s.staticCount + '종목 quotes.json' + (s.asOf ? '(' + s.asOf + ')' : ''));
       var liveBits = [];
+      if (s.krLive) liveBits.push('국내ETF ' + s.krLive);
+      if (s.overseasLive) liveBits.push('해외 ' + s.overseasLive);
       if (s.coinLive) liveBits.push('코인 ' + s.coinLive);
       if (s.fxLive && s.fx) liveBits.push('환율 ' + fmtWon(s.fx.usdKrw) + '원/$');
       if (liveBits.length) parts.push(liveBits.join('·') + ' 실시간(' + PD.clockHHMM(s.at) + ')');
