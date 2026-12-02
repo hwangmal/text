@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-prize_telegram.py — 경품 사이트 고가 이벤트를 텔레그램으로 보내는 수집기
+prize_telegram.py — 경품 사이트 고가 이벤트 수집기
+                     (① GitHub Pages 웹페이지용 events.json  ② 텔레그램 알림)
 
-수집원: 이벤트하우스 (https://www.eventhouse.kr/site/index.php?view=4 — '오늘마감' 목록)
-  - 해외·클라우드 IP에서도 403 없이 열리는 것을 확인한 사이트 (2026-12-02 확인)
-  - 목록 HTML 안에 주최사·경품내역·응모기간·발표일이 모두 들어 있어 상세 페이지를
-    따로 열지 않아도 된다.
+수집원: 이벤트하우스 (https://www.eventhouse.kr)
+  - 목록:  /site/index.php?view=4  ('오늘마감') — 주최사·경품내역·응모기간·발표일이
+           목록 HTML 안에 모두 들어 있어 상세 페이지를 열지 않아도 된다.
+  - 링크:  /sites/?view=4 (신형 프론트) — 카드마다 '응모하기'(fgo.php … go=2) 링크와
+           '폼주소'(… go=4) 버튼이 있다. 응모하기 링크에 붙는 bkey 는 비회원도 쓸 수
+           있는 토큰이라, 그 링크의 302 목적지(인스타 게시물·블로그·폼)를 그대로
+           '바로 응모' 링크로 쓴다.
+           ※ 폼주소(go=4)·상세(go=2)는 이벤트하우스 회원/비회원 인증 뒤에 열린다.
+             (3개 그림 캡차 1회, 1시간 유지) 그래서 그 링크는 '인증 후 열림'으로 표시한다.
 
 보내는 기준 (사용자 지정)
   · 마감일이 오늘(KST)인 이벤트만
@@ -15,19 +21,28 @@ prize_telegram.py — 경품 사이트 고가 이벤트를 텔레그램으로 �
   · 또는 5만 원 이상대 품목·브랜드 (갤럭시·아이패드·에어팟·다이슨·백화점상품권·숙박권 등)
   · 커피·아메리카노·5천원권 같은 소액은 제외
 
-중복 방지: seen.json 에 보낸 이벤트 번호를 기록한다.
+출력
+  · events.json   — 웹페이지(events.html)가 읽는 오늘 마감 목록 + 항목별 링크
+  · 텔레그램      — TELEGRAM_SEND=1 (또는 --send) 일 때만 보낸다. 기본은 꺼짐(OFF).
+
+중복 방지: 텔레그램으로 보낸 이벤트 번호를 seen.json 에 기록한다.
+           (웹페이지용 events.json 은 '오늘 마감' 목록 자체라 중복 개념이 없다.)
 
 사용
-  python3 prize_telegram.py --dry-run                  # 전송 없이 콘솔 출력
-  python3 prize_telegram.py --dry-run --source a.html  # 저장한 목록 HTML 로 파싱 검증
-  TELEGRAM_BOT_TOKEN=… TELEGRAM_CHAT_ID=… python3 prize_telegram.py
+  python3 prize_telegram.py                      # events.json 생성 (텔레그램 OFF)
+  python3 prize_telegram.py --dry-run            # 전송 없이 콘솔 출력
+  python3 prize_telegram.py --dry-run --source a.html   # 저장한 목록 HTML 로 파싱 검증
+  python3 prize_telegram.py --send               # events.json + 텔레그램 발송
+  python3 prize_telegram.py --enrich             # 네이버 검색으로 폼 링크 보강(선택)
 
 환경변수
   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
-  SUTO_PAGES 대신 PRIZE_PAGES   읽을 목록 페이지 수 (기본 2, 1페이지=40건)
+  TELEGRAM_SEND                 '1' 이면 텔레그램 발송 (기본 '0' = 끔)
+  PRIZE_PAGES                   읽을 목록 페이지 수 (기본 2, 1페이지=40건)
   PRIZE_MIN_VALUE               고가 기준 금액 (기본 50000)
-  PRIZE_MAX_ITEMS               한 번에 보낼 최대 건수 (기본 25)
+  PRIZE_MAX_ITEMS               한 번에 담을 최대 건수 (기본 60)
   PRIZE_SEEN                    상태 파일 (기본 seen.json)
+  PRIZE_EVENTS_JSON             웹페이지 데이터 파일 (기본 events.json)
   PRIZE_FORCE                   '1' 이면 이미 보낸 것도 다시 보냄
 
 종료 코드: 0 정상(새 이벤트 없음 포함) · 1 수집/전송 오류
@@ -52,18 +67,21 @@ KST = timezone(timedelta(hours=9))
 BASE = "https://www.eventhouse.kr"
 LIST_PATH = "/site/index.php"
 LIST_VIEW = "4"      # 4 = 오늘마감
+SITES_LIST = "/sites/"          # 신형 프론트 (응모하기 bkey 링크가 실려 있다)
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 
 PAGES = max(1, int(os.environ.get("PRIZE_PAGES", "2") or 2))
 MIN_VALUE = int(os.environ.get("PRIZE_MIN_VALUE", "50000") or 50000)
-MAX_ITEMS = max(1, int(os.environ.get("PRIZE_MAX_ITEMS", "25") or 25))
+MAX_ITEMS = max(1, int(os.environ.get("PRIZE_MAX_ITEMS", "60") or 60))
 SEEN_PATH = os.environ.get("PRIZE_SEEN", "seen.json")
+EVENTS_JSON = os.environ.get("PRIZE_EVENTS_JSON", "events.json")
 FORCE = (os.environ.get("PRIZE_FORCE") or "") == "1"
+TG_DEFAULT_SEND = (os.environ.get("TELEGRAM_SEND") or "0") == "1"
 
 
 # --------------------------------------------------------------------- HTTP
-def http_get(url, tries=3, timeout=25):
+def http_get(url, tries=3, timeout=25, referer=None):
     last = None
     for i in range(tries):
         req = urllib.request.Request(url, headers={
@@ -72,7 +90,7 @@ def http_get(url, tries=3, timeout=25):
             "Accept-Language": "ko-KR,ko;q=0.9,en-US;q=0.8",
             "Accept-Encoding": "gzip",
             "Cache-Control": "no-cache",
-            "Referer": BASE + "/site/",
+            "Referer": referer or (BASE + "/site/"),
         })
         try:
             with urllib.request.urlopen(req, timeout=timeout) as res:
@@ -95,6 +113,42 @@ def decode(raw):
         except UnicodeDecodeError:
             continue
     return raw.decode("utf-8", "replace")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401
+        return None
+
+
+def resolve_url(url, max_hops=8, timeout=20):
+    """리다이렉트를 따라가 최종 URL 을 돌려준다.
+
+    반환: (최종 URL, 상태) — 상태 'ok' / 'login' (이벤트하우스 인증 필요) / 'http400' / 'error'
+    """
+    opener = urllib.request.build_opener(_NoRedirect())
+    cur = url
+    for _ in range(max_hops):
+        try:
+            req = urllib.request.Request(cur, headers={
+                "User-Agent": UA,
+                "Referer": BASE + "/sites/",
+                "Accept-Language": "ko-KR,ko;q=0.9",
+            })
+            with opener.open(req, timeout=timeout) as res:
+                return cur, "ok"
+        except urllib.error.HTTPError as e:  # noqa: PERF203
+            if e.code in (301, 302, 303, 307, 308):
+                loc = e.headers.get("Location") or ""
+                if not loc:
+                    return cur, "error"
+                cur = urllib.parse.urljoin(cur, loc)
+                if "/login/" in cur:
+                    return cur, "login"
+                continue
+            return cur, "http%s" % e.code
+        except Exception:  # noqa: BLE001
+            return cur, "error"
+    return cur, "loop"
 
 
 # -------------------------------------------------------------------- 파싱
@@ -146,6 +200,9 @@ def parse_list(page_html):
             r"경품내역</div>\s*<div class='td_r[^']*'[^>]*>(.*?)</div>", chunk))
         period = strip_tags(first(r"응모기간</div>\s*<div class='[^']*'[^>]*>(.*?)</div>", chunk))
         announce = strip_tags(first(r"발표일정</div>\s*<div class='[^']*'[^>]*>(.*?)</div>", chunk))
+        howto = strip_tags(first(r"응모방법</div>\s*<div class='[^']*'[^>]*>(.*?)</div>", chunk))
+        # 폼주소 아이콘(formurls.png) 이 붙은 이벤트는 폼 제출 이벤트
+        has_form = ("go=4" in chunk) or ("formurls.png" in chunk)
 
         out.append({
             "id": no,
@@ -157,6 +214,8 @@ def parse_list(page_html):
             "prize": prize,
             "period": period,
             "announce": announce,
+            "howto": howto,
+            "hasForm": has_form,
             "day": strip_tags(first(r"class='list_day(?:_t)?'>(.*?)</div>", chunk)),
             "url": "%s/site/fgo.php?fnum=%s&go=2" % (BASE, urllib.parse.quote(tok)),
         })
@@ -219,6 +278,211 @@ def judge(item):
         # 금액 표기가 없거나, 금액은 크지 않아도 프리미엄 품목이 걸린 경우
         return True, value, "프리미엄 경품", hits[:4]
     return False, value, "", hits[:4]
+
+
+# ------------------------------------------------------------------ 링크
+def build_link_index(pages):
+    """신형 /sites/ 페이지들에서 이벤트 번호별 링크를 모은다.
+
+    · apply  : '응모하기' — bkey 가 붙은 링크는 비회원도 302 목적지까지 갈 수 있다.
+    · form   : '폼주소'   — fgo.php?fnum=…&go=4 (인증 후 열림)
+    반환: {이벤트번호: {'apply': url|None, 'form': url, 'token': …}}
+    """
+    idx = {}
+    pat = re.compile(r"""href=['"]([^'"]*fgo\.php\?fnum=(\d+)-[^'"]*)['"]""")
+    for page_url, html in pages:
+        for m in pat.finditer(html):
+            href, no = m.group(1).replace("&amp;", "&"), m.group(2)
+            full = urllib.parse.urljoin(page_url, href)
+            if "go=2" not in full and "go=4" not in full:
+                continue
+            rec = idx.setdefault(no, {})
+            if "go=4" in full:
+                rec.setdefault("form", full)
+            elif "bkey=" in full:
+                # bkey 가 붙은 응모하기 링크를 가장 좋은 후보로 둔다
+                if "apply" not in rec:
+                    rec["apply"] = full
+            else:
+                rec.setdefault("apply_noauth", full)
+    return idx
+
+
+def sites_pages(n_pages):
+    """링크 인덱스를 만들 페이지들 (오늘마감 목록 + 홈)."""
+    urls = ["%s%s?view=%s&p=%d&page=%d" % (BASE, SITES_LIST, LIST_VIEW, p, p)
+            for p in range(1, max(1, n_pages) + 1)]
+    urls.append(BASE + SITES_LIST)
+    out = []
+    for u in urls:
+        try:
+            out.append((u, http_get(u, tries=2, referer=BASE + "/")))
+        except Exception as e:  # noqa: BLE001
+            print("WARN     링크 페이지 실패 %s (%s)" % (u, e))
+        time.sleep(0.4)
+    return out
+
+
+# ------------------------------------------------- 폼/안내 링크 보강(네이버 검색)
+FORM_HOSTS = ("forms.gle", "docs.google.com/forms", "form.naver.com", "naver.me",
+              "forms.office.com", "moaform.com", "tally.so", "typeform.com",
+              "surveymonkey.com", "mfrm.kr", "mform.co.kr")
+SKIP_HOSTS = ("eventhouse.kr", "naver.com", "naver.net", "pstatic.net", "naver.me/search",
+              "nid.naver.com", "search.naver.com", "cr.naver.com", "google.com",
+              "gstatic.com", "youtube.com", "instagram.com", "facebook.com")
+STOPWORDS = {"이벤트", "받자", "하고", "에서", "으로", "네이버페이", "상품권", "포인트",
+             "응모", "참여", "노리자", "여러분", "우리", "지금", "그리고", "합니다",
+             "진행", "안내", "공지", "당첨", "추첨", "선물", "경품", "쿠폰", "기프티콘"}
+
+
+def title_tokens(item):
+    raw = (item.get("title") or "") + " " + (item.get("host") or "")
+    raw = re.sub(r"[\[\]()<>「」『』!~,·…\"'🎁🎉]+", " ", raw)
+    toks = [t for t in re.split(r"\s+", raw) if len(t) >= 2]
+    return [t for t in toks if t not in STOPWORDS][:8]
+
+
+def naver_candidates(item, limit=8):
+    q = " ".join(title_tokens(item)[:5])
+    url = "https://search.naver.com/search.naver?query=" + urllib.parse.quote(q)
+    try:
+        page = http_get(url, tries=2, timeout=20, referer="https://www.naver.com/")
+    except Exception:  # noqa: BLE001
+        return [], q
+    urls = [u.replace("&amp;", "&").rstrip("\\")
+            for u in re.findall(r"https?://[^\"'<>\s\\]+", page)]
+    out = []
+    for u in urls:
+        host = urllib.parse.urlparse(u).netloc.lower()
+        if any(h in host for h in SKIP_HOSTS):
+            continue
+        if re.search(r"\.(css|js|png|jpe?g|gif|svg|ico)(\?|$)", u):
+            continue
+        if u not in out:
+            out.append(u)
+
+    def rank(u):
+        host = urllib.parse.urlparse(u).netloc.lower()
+        if any(h in host for h in FORM_HOSTS):
+            return 0
+        if "blog.naver.com" in host:
+            return 2
+        return 1
+
+    out.sort(key=rank)
+    return out[:limit], q
+
+
+def page_meta(url, timeout=15):
+    """페이지의 제목/본문 앞부분을 읽어 (최종 URL, 텍스트) 로 돌려준다."""
+    opener = urllib.request.build_opener()
+    req = urllib.request.Request(url, headers={
+        "User-Agent": UA,
+        "Accept-Language": "ko-KR,ko;q=0.9",
+        "Accept-Encoding": "gzip",
+    })
+    with opener.open(req, timeout=timeout) as res:
+        raw = res.read(400_000)
+        if (res.headers.get("Content-Encoding") or "").lower().find("gzip") >= 0 and raw[:2] == b"\x1f\x8b":
+            raw = gzip.decompress(raw)
+        final = res.geturl()
+    text = decode(raw)
+    head = " ".join(re.findall(r"<title[^>]*>(.*?)</title>", text, re.S)[:1])
+    head += " " + " ".join(re.findall(r'og:title"\s+content="([^"]*)"', text)[:1])
+    body = strip_tags(text)[:4000]
+    return final, strip_tags(head) + " " + body
+
+
+def verify_candidate(url, item):
+    """후보 페이지가 이 이벤트의 것인지 확인한다 (주최사 이름 또는 제목 낱말 2개 이상)."""
+    if "blog.naver.com" in urllib.parse.urlparse(url).netloc and "PostView" not in url:
+        # 블로그는 본문이 iframe 이라 그대로는 검증이 어렵다 — 건너뛴다
+        return None
+    try:
+        final, text = page_meta(url)
+    except Exception:  # noqa: BLE001
+        return None
+    norm = re.sub(r"\s+", "", text).lower()
+    host = re.sub(r"\s+", "", item.get("host") or "").lower()
+    toks = [t.lower() for t in title_tokens(item)]
+    hit_tokens = [t for t in toks if re.sub(r"\s+", "", t) in norm]
+    if host and host in norm:
+        return final
+    if len(hit_tokens) >= 2:
+        return final
+    return None
+
+
+def enrich_links(item, tries=4):
+    """이벤트 하나의 '설문/폼' 링크를 찾아 (url, 종류) 로 돌려준다.
+
+    네이버 검색 결과에서 후보를 고르되, ① 폼 호스팅(form.naver.com·forms.gle 등)만
+    ② 페이지 내용이 이 이벤트와 일치할 때만 인정한다. (기본은 꺼져 있고 --enrich 로 켠다)
+    """
+    cands, _q = naver_candidates(item, limit=12)
+    for u in cands[:tries]:
+        host = urllib.parse.urlparse(u).netloc.lower()
+        if not any(h in host for h in FORM_HOSTS):
+            continue
+        found = verify_candidate(u, item)
+        if found:
+            return found, "form"
+        time.sleep(0.3)
+    return None, None
+
+
+def eh_form_via_cookie(form_url):
+    """EVENTHOUSE_COOKIE(로그인 세션)가 있으면 폼주소 페이지에서 실제 폼 URL 을 꺼낸다.
+
+    이벤트하우스는 폼주소를 회원/비회원 인증 뒤에만 열어 준다. 사용자가 자기 계정의
+    세션 쿠키를 Secret 으로 넣어 준 경우에만 이 경로가 동작한다.
+    """
+    cookie = (os.environ.get("EVENTHOUSE_COOKIE") or "").strip()
+    if not cookie or not form_url:
+        return None
+    try:
+        req = urllib.request.Request(form_url, headers={
+            "User-Agent": UA,
+            "Referer": BASE + "/sites/",
+            "Cookie": cookie,
+            "Accept-Language": "ko-KR,ko;q=0.9",
+        })
+        with urllib.request.urlopen(req, timeout=20) as res:
+            raw = res.read()
+            final = res.geturl()
+            if (res.headers.get("Content-Encoding") or "").lower().find("gzip") >= 0 and raw[:2] == b"\x1f\x8b":
+                raw = gzip.decompress(raw)
+    except Exception:  # noqa: BLE001
+        return None
+    if "/login/" in final:
+        return None
+    text = decode(raw)
+    urls = re.findall(r"https?://[^\"'<>\s\\]+", text)
+    for u in urls:
+        host = urllib.parse.urlparse(u).netloc.lower()
+        if any(h in host for h in FORM_HOSTS):
+            return u.replace("&amp;", "&")
+    if final and "eventhouse.kr" not in urllib.parse.urlparse(final).netloc:
+        return final
+    return None
+
+
+def host_label(url):
+    host = urllib.parse.urlparse(url or "").netloc.lower()
+    if not host:
+        return ""
+    h = host[4:] if host.startswith("www.") else host
+    m = {
+        "instagram.com": "인스타그램", "blog.naver.com": "네이버 블로그",
+        "m.blog.naver.com": "네이버 블로그", "youtube.com": "유튜브",
+        "forms.gle": "구글폼", "docs.google.com": "구글폼", "form.naver.com": "네이버폼",
+        "naver.me": "네이버 링크", "facebook.com": "페이스북", "x.com": "X",
+        "twitter.com": "X", "band.us": "밴드", "kakao.com": "카카오",
+    }
+    for k, v in m.items():
+        if h == k or h.endswith("." + k):
+            return v
+    return h
 
 
 # ------------------------------------------------------------------ 메시지
@@ -290,7 +554,11 @@ def build_messages(items, now):
         if it["host"]:
             meta.append(esc(it["host"][:20]))
         lines.append("\n" + " · ".join(meta))
-        lines.append("\n🔗 " + it["url"])
+        links = it.get("links") or {}
+        if links.get("form"):
+            lines.append("\n📝 " + links["form"])
+        if links.get("apply"):
+            lines.append("\n🔗 " + links["apply"])
         blocks.append(("".join(lines), it["id"]))
 
     msgs, cur, cur_ids = [], head, []
@@ -349,10 +617,82 @@ def save_seen(path, doc):
         f.write("\n")
 
 
+# -------------------------------------------------------------- 웹 데이터
+WEEKDAYS = ("월", "화", "수", "목", "금", "토", "일")
+
+
+def write_events_json(path, items, now, scanned):
+    payload = {
+        "version": 1,
+        "source": "eventhouse.kr",
+        "generatedAt": now.isoformat(timespec="seconds"),
+        "date": now.strftime("%Y-%m-%d"),
+        "dateLabel": "%d월 %d일 (%s)" % (now.month, now.day, WEEKDAYS[now.weekday()]),
+        "criteria": "오늘 마감 · 네이버페이·올리브영은 금액 무관, 그 외 5만 원 이상",
+        "stats": {"scanned": scanned, "picked": len(items)},
+        "items": items,
+    }
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    return payload
+
+
+def to_item(row, now):
+    """수집 row → 웹/텔레그램 공통 항목."""
+    links = {
+        "detail": row["url"],
+        "search": "https://search.naver.com/search.naver?query=" + urllib.parse.quote(
+            " ".join(title_tokens(row)[:5]) or row["title"]),
+    }
+    idx = row.get("_links") or {}
+    if row.get("_found"):
+        links["form"] = row["_found"]
+        links["formLabel"] = host_label(row["_found"]) or "설문/폼"
+        links["formGated"] = False
+    elif idx.get("form"):
+        # 이벤트하우스 폼주소 — 회원/비회원 인증(캐차 1회) 뒤에 폼이 열린다
+        links["form"] = idx["form"]
+        links["formLabel"] = "이벤트하우스 폼주소"
+        links["formGated"] = True
+    if idx.get("apply"):
+        apply_url, state = resolve_url(idx["apply"])
+        if state == "ok" and "/login/" not in apply_url:
+            links["apply"] = apply_url
+            links["applyLabel"] = host_label(apply_url) or "응모 페이지"
+        else:
+            links["apply"] = idx["apply"]
+            links["applyLabel"] = "이벤트하우스 응모"
+    if row.get("_found"):
+        links["foundSource"] = row.get("_foundKind") or "enrich"
+
+    end = row.get("end")
+    announce = (row.get("announce") or "").strip()
+    return {
+        "id": row["id"],
+        "title": row["title"],
+        "host": row["host"],
+        "category": row["category"],
+        "giftCate": row.get("giftCate") or "",
+        "prize": row["prize"],
+        "value": row.get("value"),
+        "valueLabel": fmt_won(row.get("value")),
+        "reason": row.get("reason") or "",
+        "tags": row.get("tags") or [],
+        "period": row.get("period") or "",
+        "deadline": end.strftime("%Y-%m-%d") if end else "",
+        "announce": announce,
+        "howto": row.get("howto") or "",
+        "hasForm": bool(row.get("hasForm")),
+        "alreadySent": bool(row.get("alreadySent")),
+        "links": links,
+    }
+
+
 # ------------------------------------------------------------------ 본체
 def main():
     global MIN_VALUE
-    ap = argparse.ArgumentParser(description="고가 경품 → 텔레그램")
+    ap = argparse.ArgumentParser(description="오늘 마감 고가 경품 → events.json / 텔레그램")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--source", help="로컬 HTML 파일로 파싱만 검증")
     ap.add_argument("--pages", type=int, default=PAGES)
@@ -361,13 +701,18 @@ def main():
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--max-items", type=int, default=MAX_ITEMS)
     ap.add_argument("--any-day", action="store_true", help="마감일과 무관하게 (테스트용)")
+    ap.add_argument("--send", action="store_true", help="텔레그램 발송 (기본 꺼짐)")
+    ap.add_argument("--json", dest="json_path", default=EVENTS_JSON, help="웹 데이터 출력 경로")
+    ap.add_argument("--no-json", action="store_true", help="웹 데이터 파일을 쓰지 않는다")
+    ap.add_argument("--enrich", action="store_true",
+                    help="네이버 검색으로 폼 링크 보강 (기본 꺼짐, 폼 호스팅만 인정)")
     args = ap.parse_args()
     MIN_VALUE = args.min_value
 
     now = datetime.now(KST)
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-    dry = args.dry_run or not (token and chat_id)
+    send_on = (args.send or TG_DEFAULT_SEND) and bool(token and chat_id) and not args.dry_run
 
     rows, err = [], None
     if args.source:
@@ -401,17 +746,18 @@ def main():
         ok, value, why, tags = judge(row)
         if not ok:
             continue
-        if not args.force and str(row["id"]) in seen["sent"]:
-            dup += 1
-            continue
         row["value"] = value
         row["reason"] = why
         row["tags"] = tags
         row["end"] = end_date(row, now)
-        # 마감일이 오늘(KST)인 것만 — 마감일을 못 읽은 이벤트는 보내지 않는다
+        # 마감일이 오늘(KST)인 것만 — 마감일을 못 읽은 이벤트는 담지 않는다
         if not args.any_day and (not row["end"] or row["end"].date() != now.date()):
             continue
         row["deadline"] = row["end"].isoformat() if row["end"] else None
+        # seen.json 은 텔레그램 중복 발송만 막는다 (웹 목록은 오늘 마감 전체)
+        row["alreadySent"] = str(row["id"]) in seen["sent"]
+        if row["alreadySent"] and not (args.force or args.any_day):
+            dup += 1
         picked.append(row)
 
     uniq, ids = [], set()
@@ -422,32 +768,83 @@ def main():
         uniq.append(it)
     picked = uniq[: args.max_items]
 
-    print("필터     스캔 %d · 오늘마감+조건충족 %d · 이미보냄 %d · 이번발송 %d"
-          % (len(rows), len(picked) + dup, dup, len(picked)))
+    print("필터     스캔 %d · 오늘마감+조건충족 %d · 그중 이미 텔레그램 발송 %d"
+          % (len(rows), len(picked), dup))
 
+    # ---- 항목별 링크 (응모하기 bkey → 실제 목적지 / 폼주소)
+    if picked and not args.source:
+        idx = build_link_index(sites_pages(args.pages))
+        for it in picked:
+            it["_links"] = idx.get(it["id"], {})
+        hit = sum(1 for it in picked if it["_links"].get("apply") or it["_links"].get("form"))
+        print("링크     이벤트하우스 링크 확보 %d/%d" % (hit, len(picked)))
+
+        # ---- 이벤트하우스 폼주소(로그인 세션 Secret 이 있을 때만 실제 폼 URL 까지)
+        for it in picked:
+            form_eh = (it.get("_links") or {}).get("form")
+            if form_eh:
+                real = eh_form_via_cookie(form_eh)
+                if real:
+                    it["_found"], it["_foundKind"] = real, "form"
+                    print("FORM     %s %s" % (it["id"], real))
+
+        # ---- 폼 링크 보강 (선택)
+        if args.enrich:
+            found_n = sum(1 for it in picked if it.get("_found"))
+            for i, it in enumerate(picked, 1):
+                if it.get("_found"):
+                    continue
+                try:
+                    url, kind = enrich_links(it)
+                except Exception as e:  # noqa: BLE001
+                    url, kind = None, None
+                    print("WARN     보강 실패 %s (%s)" % (it["id"], e))
+                if url:
+                    it["_found"], it["_foundKind"] = url, kind
+                    found_n += 1
+                    print("FOUND    %s %s (%s)" % (it["id"], url, kind))
+                if i % 5 == 0:
+                    time.sleep(0.5)
+                time.sleep(1.1)
+            print("보강     폼 링크 확인 %d/%d" % (found_n, len(picked)))
+
+    # ---- 공통 항목 (링크 정리)
+    items = [to_item(it, now) for it in picked]
+
+    # ---- 웹 데이터
+    if not args.no_json:
+        payload = write_events_json(args.json_path, items, now, len(rows))
+        print("JSON     %s → %d건 (%s)" % (args.json_path, len(items), payload["generatedAt"]))
+
+    # ---- 텔레그램 (기본 OFF)
     sent_ids, send_failed = [], False
-    if picked:
-        for msg in build_messages(picked, now):
+    tg_items = [] if (args.force or args.any_day) else [i for i in items if not i.get("alreadySent")]
+    if items and send_on:
+        for msg in build_messages(tg_items, now):
             try:
-                tg_send(token, chat_id, msg["text"], dry_run=dry)
+                tg_send(token, chat_id, msg["text"], dry_run=False)
                 sent_ids.extend(msg["ids"])
             except Exception as e:  # noqa: BLE001
                 print("FAIL     텔레그램 전송: %s" % e)
                 err, send_failed = str(e), True
                 break
-            if not dry:
-                time.sleep(1.2)
-    else:
-        print("보낼 새 이벤트가 없습니다.")
+            time.sleep(1.2)
+    elif items and args.dry_run:
+        for msg in build_messages(items, now):
+            tg_send("", "", msg["text"], dry_run=True)
+    elif items:
+        print("텔레그램 OFF (TELEGRAM_SEND=1 또는 --send 로 켜기)")
 
-    if not dry:
+    if sent_ids:
         for iid in sent_ids:
             seen["sent"][iid] = now.isoformat(timespec="seconds")
-        seen["lastRunAtKst"] = now.isoformat(timespec="seconds")
-        seen["lastStatus"] = "ok" if rows else "error"
-        save_seen(args.seen, seen)
+    if send_on or args.dry_run:
+        if not args.dry_run:
+            seen["lastRunAtKst"] = now.isoformat(timespec="seconds")
+            seen["lastStatus"] = "ok" if rows else "error"
+            save_seen(args.seen, seen)
 
-    print("RESULT scanned=%d picked=%d sent=%d dry=%s" % (len(rows), len(picked), len(sent_ids), dry))
+    print("RESULT scanned=%d picked=%d sent=%d dry=%s" % (len(rows), len(picked), len(sent_ids), args.dry_run))
     if err and not rows:
         return 1
     if send_failed and not sent_ids:
