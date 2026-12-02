@@ -2737,6 +2737,21 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   }
 
   /* ------------------------------------------------------- 주식 · ETF (Yahoo) */
+  /* Yahoo 등락률(%) — 반드시 '전일 종가 대비'로 계산합니다.
+     ※ range=2d 차트의 chartPreviousClose 는 범위가 시작되기 전날, 즉 이틀 전 종가입니다.
+       (12-02 종가 52.27 · 12-01 종가 53.13 일 때 chartPreviousClose=50.37 → +3.77%로 부풀려짐)
+       1순위 meta.regularMarketChangePercent(그 종목의 전일 대비), 2순위 마지막 두 종가. */
+  function yahooChg(meta, closes, price) {
+    var pct = meta ? meta.regularMarketChangePercent : null;
+    if (pct !== null && pct !== undefined && pct !== '' && isFinite(Number(pct))) {
+      return PD.round(Number(pct), 2);
+    }
+    if (closes && closes.length >= 2) {
+      var prev = PD.num(closes[closes.length - 2], 0);
+      if (prev > 0) return PD.round(((price - prev) / prev) * 100, 2);
+    }
+    return null;
+  }
   function parseYahoo(j) {
     var r = j && j.chart && j.chart.result && j.chart.result[0];
     if (!r) return null;
@@ -2746,9 +2761,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     var price = PD.num(meta.regularMarketPrice, 0);
     if (!(price > 0) && closes.length) price = closes[closes.length - 1];
     if (!(price > 0)) return null;
-    var prev = PD.num(meta.chartPreviousClose || meta.previousClose, 0);
-    if (!(prev > 0) && closes.length >= 2) prev = closes[closes.length - 2];
-    var chg = prev > 0 ? PD.round(((price - prev) / prev) * 100, 2) : null;
+    var chg = yahooChg(meta, closes, price);
     return { price: price, chg: chg, currency: meta.currency || '', symbol: meta.symbol || '' };
   }
   /* Yahoo 직접 호출이 CORS로 막혔는지 기억합니다(막히면 프록시만 사용). */
@@ -2993,7 +3006,27 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     });
   }
 
-  /* 해외 종목은 프록시(jina) 한 경로만 짧게 시도하고, 실패하면 quotes.json 값을 씁니다. */
+  /* 여러 경로를 동시에 열어 가장 먼저 성공한 결과를 씁니다.
+     (jina 가 느리거나 429 일 때 다른 프록시가 바로 답해 줍니다.) */
+  function raceLoose(urls, parse, ms) {
+    return new Promise(function (resolve, reject) {
+      if (!urls.length) { reject(new Error('경로 없음')); return; }
+      var left = urls.length, done = false, lastErr = null;
+      urls.forEach(function (u) {
+        getJSONLoose(u, ms).then(function (j) {
+          var v = parse(j);
+          if (v == null) throw new Error('형식이 달라요');
+          if (!done) { done = true; resolve(v); }
+        }).catch(function (e) {
+          lastErr = e;
+          left--;
+          if (!done && left <= 0) reject(lastErr || new Error('모든 경로 실패'));
+        });
+      });
+    });
+  }
+
+  /* 해외 종목 한 건 — 야후 차트를 프록시 여러 경로로 동시에 시도합니다. */
   function fetchEquityViaProxy(h, alive) {
     var syms = symbolAttempts(h);
     if (!syms.length) return Promise.reject(new Error('티커 없음'));
@@ -3002,14 +3035,75 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       if (alive && !alive()) return Promise.reject(new Error('시간 초과'));
       if (i >= syms.length) return Promise.reject(new Error('티커를 못 찾았어요'));
       var s = syms[i++];
-      var url = 'https://r.jina.ai/https://query1.finance.yahoo.com/v8/finance/chart/' +
-        encodeURIComponent(s) + '?interval=1d&range=2d';
-      return firstOKLoose([url], parseYahoo, 6000, alive).then(function (q) {
+      var url = bust('https://query1.finance.yahoo.com/v8/finance/chart/' +
+        encodeURIComponent(s) + '?interval=1d&range=2d');
+      return raceLoose(liveUrls(url), parseYahoo, 5200).then(function (q) {
         q.symbol = s;
         return q;
       }).catch(function () { return next(); });
     }
     return next();
+  }
+
+  /* 해외 종목 묶음 조회 — 야후 spark 는 한 번에 여러 티커를 줍니다(요청 1건).
+     range=1d 라 chartPreviousClose 가 곧 전일 종가여서 등락률이 정확합니다. */
+  function overseasSparkUrl(symbols) {
+    return 'https://query1.finance.yahoo.com/v8/finance/spark?symbols=' +
+      symbols.map(function (s) { return encodeURIComponent(s); }).join(',') + '&range=1d&interval=1d';
+  }
+  function parseOverseasSpark(j, pairs) {
+    if (!j || typeof j !== 'object') return null;
+    var got = {};
+    pairs.forEach(function (p) {
+      var sym = String(p.syms[0]);
+      var row = j[sym] || j[sym.toUpperCase()] || null;
+      if (!row || typeof row !== 'object') return;
+      var closes = (row.close || []).filter(function (v) { return typeof v === 'number' && isFinite(v) && v > 0; });
+      var price = closes.length ? PD.num(closes[closes.length - 1], 0) : 0;
+      if (!(price > 0)) return;
+      var prev = PD.num(row.chartPreviousClose || row.previousClose, 0);
+      var chg = prev > 0 ? PD.round(((price - prev) / prev) * 100, 2) : null;
+      got[sym] = { price: price, chg: chg, symbol: sym };
+    });
+    return Object.keys(got).length ? got : null;
+  }
+  /* 해외 종목 전체: ① 묶음(spark) 1건 → ② 빠진 종목만 건별 차트. */
+  function fetchOverseasLiveMany(list, alive) {
+    var pairs = [];
+    (list || []).forEach(function (h) {
+      var syms = symbolAttempts(h);
+      if (syms.length) pairs.push({ h: h, syms: syms });
+    });
+    if (!pairs.length) return Promise.resolve([]);
+    var got = {};
+    var url = bust(overseasSparkUrl(pairs.map(function (p) { return p.syms[0]; })));
+    return raceLoose(liveUrls(url), function (j) { return parseOverseasSpark(j, pairs); }, 5000)
+      .then(function (map) { return map || {}; }, function () { return {}; })
+      .then(function (map) {
+        got = map;
+        var missing = pairs.filter(function (p) { return !got[String(p.syms[0])]; });
+        if (!missing.length) return [];
+        return mapLimit(missing, 2, function (p) {
+          return fetchEquityViaProxy(p.h, alive).then(function (q) {
+            return { h: p.h, q: q };
+          }, function () { return null; });
+        });
+      })
+      .then(function (rest) {
+        var out = [];
+        pairs.forEach(function (p) {
+          var q = got[String(p.syms[0])];
+          if (q) out.push({ ok: true, h: p.h, q: { price: q.price, chg: q.chg, symbol: q.symbol } });
+        });
+        (rest || []).forEach(function (r) {
+          if (r && r.q && r.q.price > 0) out.push({ ok: true, h: r.h, q: { price: r.q.price, chg: r.q.chg, symbol: r.q.symbol } });
+        });
+        pairs.forEach(function (p) {
+          var has = out.some(function (o) { return o.h.id === p.h.id; });
+          if (!has) out.push({ ok: false, h: p.h, reason: '야후 응답 없음' });
+        });
+        return out;
+      });
   }
 
   /* ------------------------------------------- 자동 수집 quotes.json (CORS 없음)
@@ -3159,13 +3253,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
         });
         /* 국내 ETF·주식 실시간(네이버) + 해외 종목 실시간(야후 프록시) */
         var krP = krCodes.length ? fetchKrLiveMany(krCodes, alive) : Promise.resolve({});
-        var overseasP = overseas.length ? mapLimit(overseas, 3, function (h) {
-          return fetchEquityViaProxy(h, alive).then(function (q) {
-            return { ok: true, h: h, q: q };
-          }, function (err) {
-            return { ok: false, h: h, reason: (err && err.message) || '조회 실패' };
-          });
-        }) : Promise.resolve([]);
+        var overseasP = overseas.length ? fetchOverseasLiveMany(overseas, alive) : Promise.resolve([]);
 
         return Promise.all([fxP, coinP, stockP, krP, overseasP]).then(function (res) {
           var fxRes = res[0], coinRes = res[1], stockRes = res[2], krRes = res[3] || {}, overseasRes = res[4] || [];
@@ -3209,7 +3297,10 @@ table.holdings tfoot td:first-child { color: var(--muted); }
             var code = String(h.ticker || '').trim();
             var q = (h.market === 'KR') ? krRes[code] : null;
             if (!q) return;
-            putQuote({ id: h.id, name: h.name, ticker: h.ticker, price: q.price, chg: q.chg, source: 'naver', asOf: q.asOf || '', static: false });
+            /* 장 개시 전에는 네이버가 '전일 종가 + 등락률 0.00%' 를 줍니다.
+               가격이 곧 전일 종가라 직전에 보던 전일 등락률을 그대로 두는 편이 맞습니다. */
+            var chg = (q.status === 'PREOPEN' && !q.chg) ? h.chg : q.chg;
+            putQuote({ id: h.id, name: h.name, ticker: h.ticker, price: q.price, chg: chg, source: 'naver', asOf: q.asOf || '', static: false });
             krLive++;
           });
           summary.krLive = krLive;
@@ -3811,12 +3902,14 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   }
 
   /* ----------------------------------------------------------- 시세 새로고침 */
-  function refreshQuotes() {
+  function refreshQuotes(opts) {
+    var silent = !!(opts && opts.silent);
+    function say(msg, kind, ms) { if (!silent) toast(msg, kind, ms); }
     var btn = document.querySelector('[data-action="refresh-quotes"]');
-    if (ui.quotesBusy) { toast('지금 시세를 가져오고 있어요…', '', 2200); return; }
+    if (ui.quotesBusy) { say('지금 시세를 가져오고 있어요…', '', 2200); return; }
     var left = PD.quotes.cooldownLeft();
     if (left > 0) {
-      toast('방금 업데이트했어요 (' + left + '초 후 재조회)', 'warn', 3400);
+      say('방금 업데이트했어요 (' + left + '초 후 재조회)', 'warn', 3400);
       return;
     }
     ui.quotesBusy = true;
@@ -3848,7 +3941,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       var msg;
       if (!applied && !s.fx) {
         var why = s.fail.length ? s.fail[0].reason : '네트워크 차단';
-        toast('시세를 못 가져왔어요 (' + why + ') · 시세 도우미로 직접 넣을 수 있어요', 'warn', 6000);
+        say('시세를 못 가져왔어요 (' + why + ') · 시세 도우미로 직접 넣을 수 있어요', 'warn', 6000);
         return;
       }
       var parts = [];
@@ -3867,9 +3960,9 @@ table.holdings tfoot td:first-child { color: var(--muted); }
         var names = s.fail.slice(0, 3).map(function (f) { return f.name || f.ticker; }).join(', ');
         msg += ' · 실패 ' + s.fail.length + '개: ' + names + (s.fail.length > 3 ? ' 외' : '');
       }
-      toast(msg, s.fail.length ? 'warn' : '', 6500);
+      say(msg, s.fail.length ? 'warn' : '', 6500);
     }).catch(function (e) {
-      toast('시세 조회 중 오류: ' + ((e && e.message) || '알 수 없음'), 'warn', 5000);
+      say('시세 조회 중 오류: ' + ((e && e.message) || '알 수 없음'), 'warn', 5000);
     }).then(function () {
       ui.quotesBusy = false;
       var b = document.querySelector('[data-action="refresh-quotes"]');
@@ -4382,6 +4475,10 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   render();
   /* 시장 심리·밸류에이션 지표(VIX·공포탐욕·버핏지수)는 페이지를 열 때 한 번 받아 둡니다. */
   loadIndicators(true);
+  /* 주식·ETF·코인 시세도 페이지를 열면 한 번 자동으로 받아 둡니다.
+     (버튼을 눌러야만 갱신되면, 어제 저장된 값이 그대로 보여 '연동이 안 되는' 것처럼 보입니다.)
+     1분 쿨타임은 그대로 지킵니다. */
+  if (!PD.quotes.cooldownLeft()) setTimeout(function () { refreshQuotes({ silent: true }); }, 500);
 
   /* 동기화가 켜져 있으면 페이지를 열 때 최신 기록을 먼저 확인합니다. */
   var bootCfg = PD.sync.cfg();
