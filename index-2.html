@@ -2580,12 +2580,13 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     return fetchText(url, ms).then(function (t) { return JSON.parse(t); });
   }
 
-  /* CORS 프록시 대체 경로 (직접 호출이 막힐 때 순서대로 시도) */
+  /* CORS 프록시 대체 경로 (직접 호출이 막힐 때 순서대로 시도)
+     ※ codetabs는 응답을 몇 분씩 캐시해 시세가 늦게 보이고, corsproxy.io는 API 키를 요구해
+       뺐습니다. r.jina.ai 는 liveUrls()에서 따로 1순위로 씁니다. */
   var PROXIES = [
     function (u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
     function (u) { return 'https://test.cors.workers.dev/?' + u; },
-    function (u) { return 'https://corsproxy.io/?url=' + encodeURIComponent(u); },
-    function (u) { return 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u); }
+    function (u) { return 'https://api.cors.lol/?url=' + u; }
   ];
   function proxyUrls(u) {
     return PROXIES.map(function (p) {
@@ -2600,7 +2601,8 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       if (alive && !alive()) return Promise.reject(new Error('시간 초과'));
       if (i >= urls.length) return Promise.reject(new Error('모든 경로 실패'));
       var u = urls[i++];
-      return getJSON(u, ms).then(function (j) {
+      var wait = (Object.prototype.toString.call(ms) === '[object Array]') ? (ms[i - 1] || ms[ms.length - 1]) : ms;
+      return getJSON(u, wait).then(function (j) {
         var v = parse(j);
         if (v == null) throw new Error('형식이 달라요');
         return v;
@@ -2691,7 +2693,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     var url = 'https://api.upbit.com/v1/ticker?markets=' + encodeURIComponent(markets.join(','));
     return firstOK([url].concat(proxyUrls(url)), function (j) {
       return (Array.isArray(j) && j.length) ? j : null;
-    }, 8000, alive).then(function (rows) {
+    }, [4000, 2500, 1200, 1200], alive).then(function (rows) {
       var quotes = [], fail = [], seen = {};
       rows.forEach(function (r) {
         var m = String(r.market || '').toUpperCase();
@@ -2801,7 +2803,9 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   /* ------------------------------------------------ 국내 ETF 실시간 (네이버)
      코인·환율처럼 누를 때마다 바로 받아옵니다. 네이버 금융 API는 CORS 헤더를 주지 않아
      브라우저에서 그대로 부를 수 없으므로 프록시(r.jina.ai 우선)를 거칩니다.
-     종목 코드를 쉼표로 묶어 한 번에 받고, 묶음 조회가 막히면 하나씩 다시 시도합니다.
+     ① 먼저 종목 코드를 쉼표로 묶어 한 번에(폴링 API) 받고,
+     ② 3초 안에 안 오거나 빠진 종목이 있으면 곧바로 종목별 m.stock basic으로 받습니다
+        (폴링 API가 가끔 10초 넘게 늘어지기 때문에 기다리지 않고 넘어갑니다).
      모두 실패하면 아래 quotes.json 값을 그대로 씁니다(안전 폴백). */
 
   /* 프록시가 앞에 붙이는 머리말을 떼고 JSON만 파싱합니다. */
@@ -2820,7 +2824,8 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       if (alive && !alive()) return Promise.reject(new Error('시간 초과'));
       if (i >= urls.length) return Promise.reject(new Error('모든 경로 실패'));
       var u = urls[i++];
-      return getJSONLoose(u, ms).then(function (j) {
+      var wait = (Object.prototype.toString.call(ms) === '[object Array]') ? (ms[i - 1] || ms[ms.length - 1]) : ms;
+      return getJSONLoose(u, wait).then(function (j) {
         var v = parse(j);
         if (v == null) throw new Error('형식이 달라요');
         return v;
@@ -2832,20 +2837,49 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   function liveUrls(u) {
     return ['https://r.jina.ai/' + u].concat(proxyUrls(u));
   }
+  /* 프록시가 예전 응답을 캐시해 두지 못하도록 URL 끝에 시각을 붙입니다. */
+  function bust(u) {
+    return u + (u.indexOf('?') >= 0 ? '&' : '?') + '_=' + Date.now();
+  }
 
-  /* 네이버 실시간 응답 한 건 → { price, chg, asOf, status } */
+  /* 네이버 응답의 등락률 부호를 compareToPreviousPrice.code로 확정합니다.
+     code 1·2 = 상승(+), 3 = 보합(0), 4·5 = 하락(-). 폴링·모바일 API 모두 같은 약속입니다. */
+  function naverChg(ratio, priceInfo) {
+    var r = PD.num(ratio);
+    var code = String((priceInfo && priceInfo.code) || '').trim();
+    if (code === '3') return 0;
+    var mag = Math.abs(r);
+    if (code === '4' || code === '5') return -mag;
+    if (code === '1' || code === '2') return mag;
+    return r;
+  }
+
+  /* 네이버 실시간(폴링) 응답 한 건 → { price, chg, asOf, status } */
   function parseNaverLive(j) {
     var d = (j && j.datas && j.datas[0]) || null;
     if (!d) return null;
     var price = PD.num(d.closePriceRaw || d.closePrice);
     if (!(price > 0)) return null;
-    var chg = (d.fluctuationsRatioRaw != null) ? PD.num(d.fluctuationsRatioRaw) : PD.num(d.fluctuationsRatio);
+    var raw = (d.fluctuationsRatioRaw != null) ? d.fluctuationsRatioRaw : d.fluctuationsRatio;
     return {
       price: price,
-      chg: PD.round(chg, 2),
+      chg: PD.round(naverChg(raw, d.compareToPreviousPrice), 2),
       asOf: d.localTradedAt || '',
       status: d.marketStatus || '',
       name: d.stockName || ''
+    };
+  }
+  /* 모바일 종목 API(m.stock.naver.com/api/stock/{code}/basic) 응답 → 같은 모양 */
+  function parseNaverBasic(j) {
+    if (!j || !j.itemCode) return null;
+    var price = PD.num(j.closePrice);
+    if (!(price > 0)) return null;
+    return {
+      price: price,
+      chg: PD.round(naverChg(j.fluctuationsRatio, j.compareToPreviousPrice), 2),
+      asOf: j.localTradedAt || '',
+      status: j.marketStatus || '',
+      name: j.stockName || ''
     };
   }
   function parseNaverLiveMany(j) {
@@ -2863,7 +2897,17 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   function naverUrl(codes) {
     return 'https://polling.finance.naver.com/api/realtime/domestic/stock/' + codes.join(',');
   }
-  /* 국내 종목 실시간 — 코드 여러 개를 한 번에 조회하고, 빠진 것만 하나씩 재시도 */
+  function naverBasicUrl(code) {
+    return 'https://m.stock.naver.com/api/stock/' + code + '/basic';
+  }
+  /* 국내 종목 실시간 — ① 종목별 m.stock basic을 바로 병렬로(4개씩) 부르고,
+     ② 그것이 실패해 빈 종목만 묶음(폴링)으로 한 번 더 받습니다.
+     폴링 API는 한 번에 여러 종목을 주지만 가끔 10초 넘게 늘어져서(그동안 1시간 전 값이 보임)
+     기다리지 않고, 응답이 빠른 m.stock basic을 1순위로 씁니다. */
+  var KR_CODE_MS = [2800, 1200, 1200, 1200];  /* jina → 프록시 순서별 지연 상한 */
+  var KR_POLL_MS = 2600;
+  var KR_TOTAL_MS = 4500;   /* 국내 조회 전체 상한 */
+  var KR_PARALLEL = 4;
   function fetchKrLiveMany(codes, alive) {
     var list = [];
     (codes || []).forEach(function (c) {
@@ -2873,24 +2917,39 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     var got = {};
     if (!list.length) return Promise.resolve(got);
 
-    function oneByOne(pending) {
-      if (!pending.length) return Promise.resolve(got);
-      return mapLimit(pending, 2, function (c) {
-        return firstOKLoose(liveUrls(naverUrl([c])), parseNaverLive, 7000, alive).then(function (q) {
-          got[c] = q;
-        }, function () { return null; });
-      }).then(function () { return got; });
-    }
+    var need = list.length;
+    var filled = 0;
+    return new Promise(function (resolve) {
+      var settled = false;
+      var cap = setTimeout(function () { done(); }, KR_TOTAL_MS);
+      function done() {
+        if (settled) return;
+        settled = true;
+        clearTimeout(cap);
+        resolve(got);
+      }
+      function put(code, q) {
+        if (!q || got[code]) return;
+        got[code] = q;
+        filled++;
+        if (filled >= need) done();
+      }
 
-    return firstOKLoose(liveUrls(naverUrl(list)), parseNaverLiveMany, 9000, alive).then(function (map) {
-      var pending = [];
-      list.forEach(function (c) {
-        if (map[c]) got[c] = map[c];
-        else pending.push(c);
+      /* ① 종목별 basic — 종목마다 동시에(4개씩) 부르고 응답 오는 대로 반영 */
+      mapLimit(list, KR_PARALLEL, function (c) {
+        return firstOKLoose(liveUrls(bust(naverBasicUrl(c))), parseNaverBasic, KR_CODE_MS, alive)
+          .then(function (q) { put(c, q); }, function () { return null; });
+      }).then(function () {
+        if (settled) return;
+        var rest = list.filter(function (c) { return !got[c]; });
+        if (!rest.length) { done(); return; }
+        /* ② 빈 종목만 묶음 폴링으로 마지막 시도 */
+        firstOKLoose(['https://r.jina.ai/' + bust(naverUrl(rest))], parseNaverLiveMany, KR_POLL_MS, alive)
+          .then(function (map) {
+            rest.forEach(function (c) { if (map[c]) put(c, map[c]); });
+            done();
+          }, function () { done(); });
       });
-      return oneByOne(pending);
-    }, function () {
-      return oneByOne(list);
     });
   }
 
