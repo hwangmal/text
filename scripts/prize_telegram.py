@@ -1107,7 +1107,7 @@ def main():
 
     # ---- 공모전 (이행시·N행시·슬로건·네이밍, D-0 ~ D-7)
     contests = []
-    if not args.no_contests:
+    if not args.no_contests and not args.source:
         try:
             contests = collect_contests(now, days=max(0, args.contest_days))
         except Exception as e:  # noqa: BLE001
@@ -1149,7 +1149,8 @@ def main():
             seen["lastStatus"] = "ok" if rows else "error"
             save_seen(args.seen, seen)
 
-    print("RESULT scanned=%d picked=%d sent=%d dry=%s" % (len(rows), len(picked), len(sent_ids), args.dry_run))
+    print("RESULT scanned=%d picked=%d contests=%d sent=%d dry=%s"
+          % (len(rows), len(picked), len(contests), len(sent_ids), args.dry_run))
     if err and not rows:
         return 1
     if send_failed and not sent_ids:
