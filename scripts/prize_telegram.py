@@ -813,7 +813,11 @@ def contest_item(c, now):
     if (c.get("prize1") or "").strip():
         parts.append("1등 " + c["prize1"].strip())
     if not parts and c.get("prizeDesc"):
-        parts.append(c["prizeDesc"][:100])
+        desc = c["prizeDesc"]
+        if len(desc) > 90:
+            cut = desc[:90]
+            desc = (cut[:cut.rfind(" ")] if " " in cut else cut).rstrip(" ·,") + "…"
+        parts.append(desc)
     prize_text = " · ".join(parts)
     vals = money_values(prize_text)
     value = max(vals) if vals else None
