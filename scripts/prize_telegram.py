@@ -21,8 +21,13 @@ prize_telegram.py — 경품 사이트 고가 이벤트 수집기
   · 또는 5만 원 이상대 품목·브랜드 (갤럭시·아이패드·에어팟·다이슨·백화점상품권·숙박권 등)
   · 커피·아메리카노·5천원권 같은 소액은 제외
 
+공모전 수집 (2026-12 추가)
+  · 위비티(wevity.com) — 분야 '네이밍/슬로건' 과 제목에 행시·슬로건·네이밍·명칭 등이 든
+    공모전을 '마감임박' 목록 + '행시' 검색으로 모아, 마감 D-0 ~ D-7 건만 담는다.
+  · 항목은 events.json 의 contests 배열로 나가고(경품 목록과 분리), 마감 빠른 순으로 정렬한다.
+
 출력
-  · events.json   — 웹페이지(events.html)가 읽는 오늘 마감 목록 + 항목별 링크
+  · events.json   — 웹페이지(events.html)가 읽는 오늘 마감 목록 + 공모전 + 항목별 링크
   · 텔레그램      — TELEGRAM_SEND=1 (또는 --send) 일 때만 보낸다. 기본은 꺼짐(OFF).
 
 중복 방지: 텔레그램으로 보낸 이벤트 번호를 seen.json 에 기록한다.
@@ -44,6 +49,7 @@ prize_telegram.py — 경품 사이트 고가 이벤트 수집기
   PRIZE_SEEN                    상태 파일 (기본 seen.json)
   PRIZE_EVENTS_JSON             웹페이지 데이터 파일 (기본 events.json)
   PRIZE_FORCE                   '1' 이면 이미 보낸 것도 다시 보냄
+  PRIZE_CONTEST_DAYS            공모전 수집 마감 범위 (기본 7 = D-0~D-7)
 
 종료 코드: 0 정상(새 이벤트 없음 포함) · 1 수집/전송 오류
 """
@@ -548,9 +554,15 @@ def build_messages(items, now):
         money = fmt_won(it["value"])
         if money:
             meta.append("<b>" + money + "</b>")
-        dd = dday_label(it["end"], now)
+        end = it.get("end")
+        if not end and it.get("deadline"):
+            try:
+                end = datetime.strptime(it["deadline"], "%Y-%m-%d").replace(tzinfo=KST)
+            except ValueError:
+                end = None
+        dd = dday_label(end, now)
         if dd:
-            meta.append("⏰ " + dd + ("" if not it["end"] else " (" + it["end"].strftime("%m/%d") + " 마감)"))
+            meta.append("⏰ " + dd + ("" if not end else " (" + end.strftime("%m/%d") + " 마감)"))
         if it["host"]:
             meta.append(esc(it["host"][:20]))
         lines.append("\n" + " · ".join(meta))
@@ -598,6 +610,238 @@ def tg_send(token, chat_id, text, dry_run=False):
         raise RuntimeError("telegram HTTP %s · %s" % (e.code, e.read().decode("utf-8", "replace")[:200]))
 
 
+# ------------------------------------------------------------- 공모전(위비티)
+# 이행시·N행시·슬로건·네이밍 공모전을 마감 D-0 ~ D-7 범위로 모은다.
+# 위비티 목록 HTML 은 정적이라 GitHub Actions 에서도 그대로 읽힌다.
+WEVITY = "https://www.wevity.com"
+CONTEST_DAYS = max(0, int(os.environ.get("PRIZE_CONTEST_DAYS", "7") or 7))
+CONTEST_MAX_PAGES = 5          # '마감임박' 목록 페이지 수 (한 페이지 15건)
+CONTEST_KEYWORDS = ("행시", "슬로건", "네이밍", "명칭", "작명", "카피",
+                    "표어", "캐치프레이즈", "브랜드명", "새 이름", "이름 공모", "명명")
+RE_HANGSI = re.compile(r"(?:N|n|이|삼|사|오|육|칠|팔|구|십)?행시")
+
+
+def wevity_list_url(page=1):
+    """전체 분야 '마감임박' 목록 — 마감이 가까운 순으로 채워진다."""
+    return "%s/?c=find&s=1&gub=1&gbn=list&mode=soon&gp=%d" % (WEVITY, page)
+
+
+def parse_wevity_list(page_html):
+    """위비티 목록 HTML → 공모전 후보 dict 리스트.
+
+    <li ><!--class="bg" -->
+      <div class="tit"><a href="?c=find&s=1&gub=1&cidx=25&gbn=view&gp=1&ix=112648">제목</a>
+        <div class="sub-tit">분야 : 네이밍/슬로건</div></div>
+      <div class="organ">주최사</div>
+      <div class="day">D-9 <span class="dday ing">접수중</span></div>
+    </li>
+    """
+    out = []
+    for chunk in re.findall(r"<li[^>]*>(.*?)</li>", page_html or "", re.S):
+        if 'class="organ"' not in chunk:
+            continue
+        href = first(r'<a href="([^"]+)"', chunk)
+        ix = first(r"[?&](?:amp;)?ix=(\d+)", href)
+        if not ix:
+            continue
+        title = strip_tags(first(r'<a href="[^"]+"[^>]*>(.*?)</a>', chunk))
+        if not title or title.startswith("[삭제]"):
+            continue
+        genre = re.sub(r"^\s*분야\s*:\s*", "", strip_tags(first(r'<div class="sub-tit">(.*?)</div>', chunk)))
+        organ = strip_tags(first(r'<div class="organ">(.*?)</div>', chunk))
+        day = strip_tags(first(r'<div class="day">(.*?)</div>', chunk))
+        state = strip_tags(first(r'<span class="dday[^"]*"[^>]*>(.*?)</span>', chunk))
+        # D-9 / D-DAY / D+3 …
+        m = re.search(r"D\s*-\s*(\d+)", day)
+        if m:
+            dday = int(m.group(1))
+        elif re.search(r"D\s*-\s*DAY", day, re.I):
+            dday = 0
+        else:
+            dday = None
+        if state and ("마감" in state or "종료" in state) and "임박" not in state:
+            if dday is None or dday < 0:
+                continue
+        out.append({
+            "ix": ix,
+            "url": "%s/?c=find&s=1&gub=1&gbn=view&ix=%s" % (WEVITY, ix),
+            "title": re.sub(r"\s+", " ", title).strip(),
+            "genre": genre,
+            "organ": organ,
+            "dday": dday,
+            "state": state,
+        })
+    return out
+
+
+def contest_type_of(title, genre=""):
+    """제목/분야로 공모전 종류를 나눈다 (표시용)."""
+    t = title or ""
+    if RE_HANGSI.search(t):
+        return "N행시"
+    if "슬로건" in t or "표어" in t:
+        return "슬로건"
+    if any(k in t for k in ("네이밍", "명칭", "작명", "브랜드명", "새 이름", "이름 공모")) or "브랜드" in t:
+        return "네이밍"
+    if "카피" in t or "캐치프레이즈" in t:
+        return "카피"
+    if "슬로건" in (genre or ""):
+        return "슬로건"
+    if "네이밍" in (genre or ""):
+        return "네이밍"
+    return "공모전"
+
+
+def is_contest_relevant(c):
+    """이행시·N행시·슬로건·네이밍 공모전만 남긴다."""
+    genre = c.get("genre") or ""
+    t = c.get("title") or ""
+    if "네이밍" in genre or "슬로건" in genre:
+        return True
+    if any(k in t for k in CONTEST_KEYWORDS) or RE_HANGSI.search(t):
+        return True
+    # '브랜드 (명칭) 공모' 정도는 인정하되, 영상·디자인·사진 공모나 서포터즈·모집은 건진다
+    if "브랜드" in t and "공모" in t:
+        if any(x in genre for x in ("영상", "디자인", "사진", "예체능")):
+            return False
+        if any(x in t for x in ("서포터즈", "모집", "기자단", "평가단")):
+            return False
+        return True
+    return False
+
+
+def wevity_detail(url):
+    """상세 페이지에서 접수기간·상금·홈페이지를 꺼낸다."""
+    h = http_get(url, tries=2, timeout=25, referer=WEVITY + "/")
+    period = ""
+    m = re.search(r'<span class="tit">접수기간</span>\s*(\d{4}-\d{2}-\d{2})\s*~\s*(\d{4}-\d{2}-\d{2})', h)
+    if m:
+        period = "%s ~ %s" % (m.group(1), m.group(2))
+    total = strip_tags(first(r'<span class="tit">총 상금</span>(.*?)</li>', h))
+    top = strip_tags(first(r'<span class="tit">1등 상금</span>(.*?)</li>', h))
+    home = first(r'<span class="tit">홈페이지</span>\s*<a href="([^"]+)"', h).replace("&amp;", "&")
+    genre = strip_tags(first(r'<span class="tit">분야</span>(.*?)</li>', h))
+    host = strip_tags(first(r'<span class="tit">주최/주관</span>(.*?)</li>', h))
+    desc = html_lib.unescape(first(r'<meta property="og:description" content="([^"]*)"', h))
+    dm = re.search(r"시상[^■]{0,120}", desc)
+    prize_desc = re.sub(r"\s+", " ", dm.group(0)).strip() if dm else ""
+    prize_desc = re.sub(r"^시상\s*(규모|내역)?\s*[-–:·]?\s*", "", prize_desc)
+    prize_desc = re.sub(r"\s*-\s*", " · ", prize_desc).strip(" ·")
+    return {"period": period, "prize": total, "prize1": top, "prizeDesc": prize_desc,
+            "home": home if home.startswith("http") else "",
+            "genre": genre or "", "host": host}
+
+
+def collect_contests(now, days=None, max_pages=CONTEST_MAX_PAGES, detail_limit=18):
+    """공모전 후보 수집 → D-0~D-7 필터 → 마감 빠른 순 정렬 → 상세(상금) 채우기."""
+    days = CONTEST_DAYS if days is None else days
+    cands, seen = [], set()
+
+    def add(rows, where):
+        n = 0
+        for c in rows:
+            if c["ix"] in seen:
+                continue
+            seen.add(c["ix"])
+            c["_where"] = where
+            cands.append(c)
+            n += 1
+        return n
+
+    for p in range(1, max_pages + 1):
+        try:
+            page = http_get(wevity_list_url(p), tries=2, timeout=25, referer=WEVITY + "/")
+        except Exception as e:  # noqa: BLE001
+            print("WARN     공모전 목록 실패 (p%d): %s" % (p, e))
+            break
+        got = add(parse_wevity_list(page), "soon")
+        print("OK       공모전 마감임박 p%d → %d건" % (p, got))
+        if not got and p > 1:
+            break
+        time.sleep(0.6)
+
+    # '행시' 검색 — 마감임박 목록 밖에 있는 N행시·이행시를 보완
+    try:
+        page = http_get(WEVITY + "/?c=find&s=1&sp=contents&sw=" + urllib.parse.quote("행시"),
+                        tries=2, timeout=25, referer=WEVITY + "/")
+        print("OK       공모전 행시 검색 → %d건" % add(parse_wevity_list(page), "search"))
+    except Exception as e:  # noqa: BLE001
+        print("WARN     공모전 행시 검색 실패: %s" % e)
+
+    picked = [c for c in cands
+              if c.get("dday") is not None and 0 <= c["dday"] <= days + 1 and is_contest_relevant(c)]
+    picked.sort(key=lambda c: (c["dday"], c.get("title") or ""))
+    print("공모전   후보 %d · D-0~D-%d 해당 %d" % (len(cands), days, len(picked)))
+
+    out = []
+    for i, c in enumerate(picked):
+        if i < detail_limit:
+            try:
+                c.update(wevity_detail(c["url"]))
+            except Exception as e:  # noqa: BLE001
+                print("WARN     공모전 상세 실패 %s (%s)" % (c["ix"], e))
+            time.sleep(0.6)
+        it = contest_item(c, now)
+        if it["dday"] is None or not (0 <= it["dday"] <= days):
+            continue
+        out.append(it)
+    out.sort(key=lambda x: (x["dday"], x["title"]))
+    return out
+
+
+def contest_item(c, now):
+    """공모전 후보 → events.json 항목."""
+    # 마감일: 상세의 접수기간 끝 날짜를 우선 쓰고, 없으면 목록 D-day 로 계산한다
+    # (위비티 D-day 는 마감일까지의 날을 하루 더 세서 표시하므로 1을 뺐다: D-4 = 실제 D-3)
+    deadline = None
+    m = re.search(r"~\s*(\d{4})-(\d{2})-(\d{2})", c.get("period") or "")
+    if m:
+        try:
+            deadline = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)), tzinfo=KST).date()
+        except ValueError:
+            deadline = None
+    if deadline is None and c.get("dday") is not None:
+        deadline = (now + timedelta(days=int(c["dday"]) - 1)).date()
+    dday = (deadline - now.date()).days if deadline else None
+
+    prize = (c.get("prize") or "").strip()
+    if prize in ("-", "—", "없음", "다양한 혜택"):
+        prize = ""
+    parts = []
+    if prize:
+        parts.append(prize if prize.startswith("총") else "총 상금 " + prize)
+    if (c.get("prize1") or "").strip():
+        parts.append("1등 " + c["prize1"].strip())
+    if not parts and c.get("prizeDesc"):
+        parts.append(c["prizeDesc"][:100])
+    prize_text = " · ".join(parts)
+    vals = money_values(prize_text)
+    value = max(vals) if vals else None
+    ctype = contest_type_of(c.get("title") or "", c.get("genre") or "")
+    links = {"detail": c.get("url") or ""}
+    if c.get("home"):
+        links["homepage"] = c["home"]
+        links["homepageLabel"] = host_label(c["home"]) or "주최사 페이지"
+    return {
+        "id": "contest-%s" % c["ix"],
+        "kind": "contest",
+        "title": c.get("title") or "(제목 없음)",
+        "host": c.get("host") or c.get("organ") or "",
+        "category": "공모전",
+        "contestType": ctype,
+        "genre": c.get("genre") or "",
+        "prize": prize_text,
+        "value": value,
+        "valueLabel": fmt_won(value),
+        "period": c.get("period") or "",
+        "deadline": deadline.isoformat() if deadline else "",
+        "dday": dday,
+        "ddayLabel": ("D-0 (오늘 마감)" if dday == 0 else "D-%d" % dday) if dday is not None else "",
+        "source": "위비티 wevity.com",
+        "links": links,
+    }
+
+
 # ------------------------------------------------------------------ 상태
 def load_seen(path):
     try:
@@ -621,16 +865,20 @@ def save_seen(path, doc):
 WEEKDAYS = ("월", "화", "수", "목", "금", "토", "일")
 
 
-def write_events_json(path, items, now, scanned):
+def write_events_json(path, items, now, scanned, contests=None):
+    contests = contests or []
     payload = {
-        "version": 1,
+        "version": 2,
         "source": "eventhouse.kr",
+        "sources": ["eventhouse.kr", "wevity.com"],
         "generatedAt": now.isoformat(timespec="seconds"),
         "date": now.strftime("%Y-%m-%d"),
         "dateLabel": "%d월 %d일 (%s)" % (now.month, now.day, WEEKDAYS[now.weekday()]),
         "criteria": "오늘 마감 · 네이버페이·올리브영은 금액 무관, 그 외 5만 원 이상",
-        "stats": {"scanned": scanned, "picked": len(items)},
+        "contestCriteria": "마감 D-0~D-7 · 이행시·N행시·슬로건·네이밍 공모전",
+        "stats": {"scanned": scanned, "picked": len(items), "contests": len(contests)},
         "items": items,
+        "contests": contests,
     }
     with open(path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=1)
@@ -745,6 +993,9 @@ def main():
     ap.add_argument("--no-json", action="store_true", help="웹 데이터 파일을 쓰지 않는다")
     ap.add_argument("--enrich", action="store_true",
                     help="네이버 검색으로 폼 링크 보강 (기본 꺼짐, 폼 호스팅만 인정)")
+    ap.add_argument("--no-contests", action="store_true", help="공모전 수집을 건너뛴다")
+    ap.add_argument("--contest-days", type=int, default=CONTEST_DAYS,
+                    help="공모전 수집 마감 범위 (기본 %d = D-0~D-%d)" % (CONTEST_DAYS, CONTEST_DAYS))
     args = ap.parse_args()
     MIN_VALUE = args.min_value
 
@@ -850,10 +1101,19 @@ def main():
     # ---- 공통 항목 (링크 정리)
     items = [to_item(it, now) for it in picked]
 
+    # ---- 공모전 (이행시·N행시·슬로건·네이밍, D-0 ~ D-7)
+    contests = []
+    if not args.no_contests:
+        try:
+            contests = collect_contests(now, days=max(0, args.contest_days))
+        except Exception as e:  # noqa: BLE001
+            print("WARN     공모전 수집 실패: %s" % e)
+
     # ---- 웹 데이터
     if not args.no_json:
-        payload = write_events_json(args.json_path, items, now, len(rows))
-        print("JSON     %s → %d건 (%s)" % (args.json_path, len(items), payload["generatedAt"]))
+        payload = write_events_json(args.json_path, items, now, len(rows), contests)
+        print("JSON     %s → 경품 %d건 · 공모전 %d건 (%s)"
+              % (args.json_path, len(items), len(contests), payload["generatedAt"]))
         if not (args.dry_run or args.source or args.any_day):
             git_commit_events(args.json_path, now)
 

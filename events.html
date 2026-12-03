@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0f17">
-<meta name="description" content="오늘 마감인 고가 경품 이벤트만 모아 놓은 목록. 설문·폼 링크와 원문 안내를 바로 열 수 있습니다.">
-<title>오늘 마감 경품 · 이벤트 링크</title>
+<meta name="description" content="오늘 마감 경품 이벤트와 이행시·N행시·슬로건·네이밍 공모전(D-7)을 한 화면에. 설문·폼 링크와 원문 안내를 바로 열 수 있습니다.">
+<title>오늘 마감 경품 · 공모전 링크</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f17'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle'%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E">
 <style>
 :root{
@@ -56,6 +56,16 @@ a{color:var(--accent);text-decoration:none}
 .chip[aria-pressed="true"]{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.5);color:#e0f2fe}
 .chip .n{color:var(--muted);font-size:11px;margin-left:4px}
 
+/* ------------------------------------------------------------------ tabs */
+.tabs{display:flex;gap:4px;background:var(--panel2);border:1px solid var(--border);border-radius:14px;padding:4px;margin:18px 0 0}
+.tab{
+  flex:1 1 0;appearance:none;border:0;background:transparent;color:var(--text2);font-family:inherit;
+  font-size:13px;font-weight:600;padding:9px 10px;border-radius:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px
+}
+.tab[aria-selected="true"]{background:rgba(56,189,248,.14);color:#e0f2fe;box-shadow:inset 0 0 0 1px rgba(56,189,248,.35)}
+.tab .n{font-size:11px;color:var(--muted);font-weight:500}
+.tab[aria-selected="true"] .n{color:#7dd3fc}
+
 /* ----------------------------------------------------------------- cards */
 .list{display:flex;flex-direction:column;gap:12px;margin-top:14px}
 .card{
@@ -82,6 +92,11 @@ a{color:var(--accent);text-decoration:none}
 .b.cat{color:#c4b5fd;border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.08)}
 .b.now{color:#fecaca;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.14);font-weight:700}
 .b.form{color:#6ee7b7;border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.1)}
+.b.dday{font-weight:700}
+.b.dday.d0{color:#fecaca;border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.16)}
+.b.dday.d1{color:#fed7aa;border-color:rgba(249,115,22,.45);background:rgba(249,115,22,.13)}
+.b.dday.d2{color:#fde68a;border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.1)}
+.card.soon{border-color:rgba(249,115,22,.35)}
 .prize{margin:9px 0 0;font-size:12.5px;color:var(--text2);background:rgba(148,163,184,.06);border:1px dashed var(--border2);border-radius:10px;padding:7px 9px;word-break:keep-all}
 .prize .k{color:var(--muted);font-size:11px;margin-right:5px}
 .howto{margin:7px 0 0;font-size:12px;color:var(--muted);word-break:keep-all}
@@ -115,14 +130,15 @@ a{color:var(--accent);text-decoration:none}
 <div class="wrap">
   <header class="hero">
     <div class="hero-top">
-      <h1><span class="em">🎁</span> 오늘 마감 경품</h1>
+      <h1><span class="em">🎁</span> 오늘 마감 · 경품 &amp; 공모전</h1>
       <a class="back" href="index.html">← 자산관리</a>
     </div>
     <div class="date" id="dateLabel">불러오는 중…</div>
-    <p class="sub" id="criteria">이벤트하우스(eventhouse.kr) 오늘 마감 · 네이버페이·올리브영은 금액 무관, 그 외 5만 원 이상</p>
+    <p class="sub" id="criteria">이벤트하우스(eventhouse.kr) 오늘 마감 경품 · 위비티(wevity.com) 이행시·N행시·슬로건·네이밍 공모전(D-7)</p>
 
     <div class="stamp">
       <div class="stat"><b id="statCount">–</b><span>오늘 마감 · 조건 충족</span></div>
+      <div class="stat"><b id="statContest">–</b><span>공모전 · D-7 이내</span></div>
       <div class="stat"><b id="statForm">–</b><span>폼·설문 링크 있는 이벤트</span></div>
       <div class="stat"><b id="statUpdated">–</b><span>마지막 수집 (KST)</span></div>
     </div>
@@ -130,7 +146,12 @@ a{color:var(--accent);text-decoration:none}
 
   <div id="stale"></div>
 
-  <div class="filters" role="group" aria-label="필터">
+  <div class="tabs" role="tablist" aria-label="구분">
+    <button class="tab" type="button" data-tab="prize" role="tab" aria-selected="true">🎁 경품·설문<span class="n" id="nPrize"></span></button>
+    <button class="tab" type="button" data-tab="contest" role="tab" aria-selected="false">🏆 공모전<span class="n" id="nContest"></span></button>
+  </div>
+
+  <div class="filters" id="prizeFilters" role="group" aria-label="필터">
     <button class="chip" type="button" data-f="all" aria-pressed="true">전체<span class="n" id="nAll"></span></button>
     <button class="chip" type="button" data-f="form" aria-pressed="false">📝 폼 있음<span class="n" id="nForm"></span></button>
     <button class="chip" type="button" data-f="naver" aria-pressed="false">네이버페이<span class="n" id="nNaver"></span></button>
@@ -141,10 +162,12 @@ a{color:var(--accent);text-decoration:none}
 
   <p class="foot">
     <b>출처</b> 이벤트하우스 <a href="https://www.eventhouse.kr/site/index.php?view=4" target="_blank" rel="noopener">오늘마감 목록</a> ·
+    위비티 <a href="https://www.wevity.com/?c=find&s=1&gub=1&cidx=25&gbn=list&mode=soon" target="_blank" rel="noopener">네이밍/슬로건 마감임박</a> ·
     GitHub Actions 가 매일 00:01(KST)에 이 페이지의 <code>events.json</code> 을 새로 만듭니다.<br>
+    <b>공모전</b> 이행시·N행시·슬로건·네이밍 공모전은 마감 D-0(오늘)부터 D-7 까지 모아 마감 빠른 순으로 보여 줍니다.<br>
     <b>폼주소</b> 이벤트하우스는 폼 주소를 회원/비회원 인증(그림 3개 선택, 1시간 유지) 뒤에 열어 줍니다.
     <b>바로 응모</b> 가 붙은 항목은 인증 없이 주최사 페이지로 바로 넘어갑니다.<br>
-    <b>확인</b> 마감·경품 조건은 수집 시점 기준이니 응모 전 원문에서 한 번 더 확인하세요.
+    <b>확인</b> 마감·경품·시상 조건은 수집 시점 기준이니 응모 전 원문에서 한 번 더 확인하세요.
   </p>
 </div>
 
@@ -152,7 +175,7 @@ a{color:var(--accent);text-decoration:none}
 (function () {
   'use strict';
   var WEEK = ['일','월','화','수','목','금','토'];
-  var state = { items: [], filter: 'all', meta: null };
+  var state = { items: [], contests: [], tab: 'prize', filter: 'all', meta: null };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -239,9 +262,23 @@ a{color:var(--accent);text-decoration:none}
   }
 
   function render() {
-    var items = state.items.filter(function (x) { return matches(x, state.filter); });
     var box = $('list');
     if (!state.meta) return;
+    if (state.tab === 'contest') {
+      var cs = state.contests.slice().sort(function (a, b) {
+        return ((a.dday == null ? 99 : a.dday) - (b.dday == null ? 99 : b.dday)) ||
+          String(a.title || '').localeCompare(String(b.title || ''));
+      });
+      if (!cs.length) {
+        box.innerHTML = '<div class="state"><b>마감 D-7 안에 해당하는 공모전이 없습니다</b>' +
+          '이행시·N행시·슬로건·네이밍 공모전을 매일 00:01 에 새로 확인합니다.<br><br>' +
+          '<a class="btn ghost" href="https://www.wevity.com/?c=find&s=1&gub=1&cidx=25&gbn=list&mode=soon" target="_blank" rel="noopener">위비티 마감임박 보기</a></div>';
+        return;
+      }
+      box.innerHTML = cs.map(contestCard).join('');
+      return;
+    }
+    var items = state.items.filter(function (x) { return matches(x, state.filter); });
     if (!state.items.length) {
       box.innerHTML = '<div class="state"><b>오늘 마감인 조건 충족 이벤트가 없습니다</b>' +
         '내일 00:01 에 새로 수집됩니다. 지난 목록은 이벤트하우스에서 볼 수 있어요.<br><br>' +
@@ -255,19 +292,67 @@ a{color:var(--accent);text-decoration:none}
     box.innerHTML = items.map(card).join('');
   }
 
+  function contestCard(it, i) {
+    var L = it.links || {};
+    var detail = safeUrl(L.detail);
+    var home = safeUrl(L.homepage);
+    var d = (it.dday == null) ? 99 : it.dday;
+    var cls = d === 0 ? 'd0' : (d <= 1 ? 'd1' : 'd2');
+    var label = it.ddayLabel || (d === 0 ? 'D-0 (오늘 마감)' : 'D-' + d);
+    var title = esc(it.title || '(제목 없음)');
+
+    var badges = ['<span class="b dday ' + cls + '">' + esc(label) + '</span>'];
+    if (it.contestType) badges.push('<span class="b cat">' + esc(it.contestType) + '</span>');
+    if (it.genre && String(it.genre).indexOf(it.contestType || '') < 0 && it.genre !== '네이밍/슬로건') {
+      badges.push('<span class="b">' + esc(it.genre) + '</span>');
+    }
+    if (it.deadline) badges.push('<span class="b">' + esc(it.deadline) + ' 마감</span>');
+
+    var acts = [];
+    if (detail) {
+      acts.push('<a class="btn primary" href="' + esc(detail) + '" target="_blank" rel="noopener"><span class="ic">📄</span>공모전 원문</a>');
+    }
+    if (home) {
+      acts.push('<a class="btn" href="' + esc(home) + '" target="_blank" rel="noopener"><span class="ic">🏢</span>' +
+        esc(L.homepageLabel || '주최사 페이지') + '</a>');
+    }
+
+    return '' +
+      '<article class="card' + (d <= 1 ? ' hot soon' : '') + '">' +
+        '<div class="card-head">' +
+          '<span class="rank">' + (i + 1) + '</span>' +
+          '<div class="titles">' +
+            '<div class="host"><b>' + esc(it.host || '') + '</b></div>' +
+            '<h2 class="title">' + (detail ? '<a href="' + esc(detail) + '" target="_blank" rel="noopener">' + title + '</a>' : title) + '</h2>' +
+            '<div class="badges">' + badges.join('') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<p class="prize"><span class="k">시상</span>' + esc(it.prize || '상금·시상 내역은 원문에서 확인') + '</p>' +
+        (it.period ? '<p class="howto">접수기간 · ' + esc(it.period) + '</p>' : '') +
+        '<div class="acts">' + acts.join('') + '</div>' +
+      '</article>';
+  }
+
   function paintMeta(d) {
     var items = d.items || [];
-    state.meta = d; state.items = items;
+    var contests = d.contests || [];
+    state.meta = d; state.items = items; state.contests = contests;
 
-    $('dateLabel').textContent = (d.dateLabel || d.date || '') + ' · 오늘 24:00 마감';
-    if (d.criteria) $('criteria').textContent = '이벤트하우스(eventhouse.kr) ' + d.criteria;
+    $('dateLabel').textContent = (d.dateLabel || d.date || '') + ' · 경품 오늘 24:00 마감 · 공모전 D-7까지';
+    if (d.criteria) {
+      $('criteria').textContent = '이벤트하우스(eventhouse.kr) ' + d.criteria +
+        (d.contestCriteria ? ' · 위비티 ' + d.contestCriteria : '');
+    }
     $('statCount').textContent = items.length + '건';
+    $('statContest').textContent = contests.length + '건';
     $('statForm').textContent = items.filter(function (x) {
       var L = x.links || {}; return !!L.form || !!L.apply;
     }).length + '건';
     $('statUpdated').textContent = kstClock(d.generatedAt);
 
     $('nAll').textContent = items.length;
+    $('nPrize').textContent = items.length;
+    $('nContest').textContent = contests.length;
     $('nForm').textContent = items.filter(function (x) { return !!(x.links && x.links.form); }).length;
     $('nNaver').textContent = items.filter(function (x) { return (x.tags || []).indexOf('네이버페이') >= 0; }).length;
     $('nOlive').textContent = items.filter(function (x) { return (x.tags || []).indexOf('올리브영') >= 0; }).length;
@@ -276,7 +361,7 @@ a{color:var(--accent);text-decoration:none}
       $('stale').innerHTML = '<div class="warn">오늘 데이터가 아직 갱신되지 않았습니다 (마지막 수집 ' +
         esc(d.date) + '). 매일 00:01(KST) 에 자동으로 새로 수집됩니다.</div>';
     }
-    document.title = '오늘 마감 경품 ' + items.length + '건 · ' + (d.dateLabel || '');
+    document.title = '오늘 마감 경품 ' + items.length + '건 · 공모전 ' + contests.length + '건 · ' + (d.dateLabel || '');
     render();
   }
 
@@ -284,6 +369,17 @@ a{color:var(--accent);text-decoration:none}
     $('list').innerHTML = '<div class="state"><b>목록을 불러오지 못했습니다</b>' + esc(msg || '') +
       '<br><br><button class="btn" type="button" onclick="location.reload()">다시 불러오기</button></div>';
   }
+
+  document.querySelectorAll('.tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.tab = b.getAttribute('data-tab');
+      document.querySelectorAll('.tab').forEach(function (x) {
+        x.setAttribute('aria-selected', String(x === b));
+      });
+      $('prizeFilters').style.display = state.tab === 'prize' ? '' : 'none';
+      render();
+    });
+  });
 
   document.querySelectorAll('.chip').forEach(function (b) {
     b.addEventListener('click', function () {

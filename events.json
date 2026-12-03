@@ -1,13 +1,19 @@
 {
- "version": 1,
+ "version": 2,
  "source": "eventhouse.kr",
- "generatedAt": "2026-12-03T09:45:00+09:00",
+ "sources": [
+  "eventhouse.kr",
+  "wevity.com"
+ ],
+ "generatedAt": "2026-12-03T09:54:37+09:00",
  "date": "2026-12-03",
  "dateLabel": "12월 3일 (목)",
  "criteria": "오늘 마감 · 네이버페이·올리브영은 금액 무관, 그 외 5만 원 이상",
+ "contestCriteria": "마감 D-0~D-7 · 이행시·N행시·슬로건·네이밍 공모전",
  "stats": {
   "scanned": 61,
-  "picked": 13
+  "picked": 13,
+  "contests": 3
  },
  "items": [
   {
@@ -335,6 +341,74 @@
     "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=320547-e3d86027&go=4",
     "formLabel": "이벤트하우스 폼주소",
     "formGated": true
+   }
+  }
+ ],
+ "contests": [
+  {
+   "id": "contest-112431",
+   "kind": "contest",
+   "title": "복지급여 신청주의 개선 대국민 정책브랜드 공모전",
+   "host": "보건복지부",
+   "category": "공모전",
+   "contestType": "네이밍",
+   "genre": "광고/마케팅",
+   "prize": "",
+   "value": null,
+   "valueLabel": "",
+   "period": "2026-11-20 ~ 2026-12-04",
+   "deadline": "2026-12-04",
+   "dday": 1,
+   "ddayLabel": "D-1",
+   "source": "위비티 wevity.com",
+   "links": {
+    "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112431",
+    "homepage": "https://www.mohw.go.kr/board.es?mid=a10503000000&bid=0027&list_no=1492590&act=view&",
+    "homepageLabel": "mohw.go.kr"
+   }
+  },
+  {
+   "id": "contest-112538",
+   "kind": "contest",
+   "title": "식품진흥원 영문 명칭 대국민 공모전",
+   "host": "한국식품산업클러스터진흥원",
+   "category": "공모전",
+   "contestType": "네이밍",
+   "genre": "네이밍/슬로건",
+   "prize": "우수제안(10명): 각 5만원 상당 커피 기프티콘 · 참여상(100명): 각 5천원 상당 커피 기프티콘(추첨)",
+   "value": 50000,
+   "valueLabel": "5만 원",
+   "period": "2026-11-26 ~ 2026-12-06",
+   "deadline": "2026-12-06",
+   "dday": 3,
+   "ddayLabel": "D-3",
+   "source": "위비티 wevity.com",
+   "links": {
+    "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112538",
+    "homepage": "https://www.foodpolis.kr/web/Board/4464/detailView.do",
+    "homepageLabel": "foodpolis.kr"
+   }
+  },
+  {
+   "id": "contest-112476",
+   "kind": "contest",
+   "title": "아산시 시민참여 온라인 플랫폼 명칭 제안 공모전",
+   "host": "아산시",
+   "category": "공모전",
+   "contestType": "네이밍",
+   "genre": "네이밍/슬로건",
+   "prize": "3명 30만원(모바일 아산페이) · 최우수(1명) 20만원/ 우수(2명) 각 10만원 (총 20만원) ※ 전체 참여자 중 무작위 추첨(120명) 5천원 모바일 아산페이 지급 (총 ",
+   "value": 300000,
+   "valueLabel": "30만 원",
+   "period": "2026-11-23 ~ 2026-12-07",
+   "deadline": "2026-12-07",
+   "dday": 4,
+   "ddayLabel": "D-4",
+   "source": "위비티 wevity.com",
+   "links": {
+    "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112476",
+    "homepage": "https://www.asan.go.kr/main/cms/?no=131&m_mode=view&pds_no=2026112311135793823&tb_nm=city_news_notice",
+    "homepageLabel": "asan.go.kr"
    }
   }
  ]
