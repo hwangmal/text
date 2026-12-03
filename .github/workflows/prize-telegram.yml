@@ -1,4 +1,4 @@
-# prize-telegram.yml — 고가 경품 → 텔레그램 (매일 09:00 KST)
+# prize-telegram.yml — 고가 경품 → 텔레그램 (매일 00:01 KST)
 #
 # · 이벤트하우스(eventhouse.kr) 목록에서
 #     ① 네이버페이·올리브영이 걸린 이벤트(금액 무관)
@@ -16,8 +16,8 @@ name: prize-telegram
 
 on:
   schedule:
-    # 09:00 KST = 00:00 UTC
-    - cron: '0 0 * * *'
+    # 00:01 KST = 15:01 UTC (전날)
+    - cron: '1 15 * * *'
   workflow_dispatch:
     inputs:
       force:
