@@ -141,7 +141,7 @@ a{color:var(--accent);text-decoration:none}
 
   <p class="foot">
     <b>출처</b> 이벤트하우스 <a href="https://www.eventhouse.kr/site/index.php?view=4" target="_blank" rel="noopener">오늘마감 목록</a> ·
-    GitHub Actions 가 매일 09:00(KST)에 이 페이지의 <code>events.json</code> 을 새로 만듭니다.<br>
+    GitHub Actions 가 매일 00:01(KST)에 이 페이지의 <code>events.json</code> 을 새로 만듭니다.<br>
     <b>폼주소</b> 이벤트하우스는 폼 주소를 회원/비회원 인증(그림 3개 선택, 1시간 유지) 뒤에 열어 줍니다.
     <b>바로 응모</b> 가 붙은 항목은 인증 없이 주최사 페이지로 바로 넘어갑니다.<br>
     <b>확인</b> 마감·경품 조건은 수집 시점 기준이니 응모 전 원문에서 한 번 더 확인하세요.
@@ -244,7 +244,7 @@ a{color:var(--accent);text-decoration:none}
     if (!state.meta) return;
     if (!state.items.length) {
       box.innerHTML = '<div class="state"><b>오늘 마감인 조건 충족 이벤트가 없습니다</b>' +
-        '내일 09:00 에 새로 수집됩니다. 지난 목록은 이벤트하우스에서 볼 수 있어요.<br><br>' +
+        '내일 00:01 에 새로 수집됩니다. 지난 목록은 이벤트하우스에서 볼 수 있어요.<br><br>' +
         '<a class="btn ghost" href="https://www.eventhouse.kr/site/index.php?view=4" target="_blank" rel="noopener">이벤트하우스 오늘마감 열기</a></div>';
       return;
     }
@@ -274,7 +274,7 @@ a{color:var(--accent);text-decoration:none}
 
     if (d.date && d.date !== todayKst()) {
       $('stale').innerHTML = '<div class="warn">오늘 데이터가 아직 갱신되지 않았습니다 (마지막 수집 ' +
-        esc(d.date) + '). 매일 09:00(KST) 에 자동으로 새로 수집됩니다.</div>';
+        esc(d.date) + '). 매일 00:01(KST) 에 자동으로 새로 수집됩니다.</div>';
     }
     document.title = '오늘 마감 경품 ' + items.length + '건 · ' + (d.dateLabel || '');
     render();
