@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-04T21:27:37Z",
-  "generatedAtKst": "2026-12-05T06:27:37+09:00",
-  "atLabel": "12-05 06:27",
+  "generatedAt": "2026-12-04T22:28:56Z",
+  "generatedAtKst": "2026-12-05T07:28:56+09:00",
+  "atLabel": "12-05 07:28",
   "source": "github-actions",
   "fx": {
     "usdKrw": 1319.7,
     "jpy100Krw": 821.01,
     "usdJpy": 160.74,
     "source": "open.er-api.com",
-    "at": "2026-12-05T06:27:37+09:00"
+    "at": "2026-12-05T07:28:56+09:00"
   },
   "quotes": {
     "238720": {
@@ -157,8 +157,8 @@
       "market": "US",
       "currency": "USD",
       "name": "Direxion Daily S&P 500 Bull 3X ",
-      "price": 233.26,
-      "chg": -4.6,
+      "price": 233.27,
+      "chg": -4.59,
       "source": "yahoo",
       "asOf": "2026-12-05T06:00:00+09:00"
     },
@@ -177,40 +177,40 @@
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 66283000.0,
-      "chg": -7.84,
+      "price": 65989000.0,
+      "chg": -8.25,
       "source": "upbit",
-      "asOf": "2026-12-05T06:27:36+09:00"
+      "asOf": "2026-12-05T07:28:54+09:00"
     },
     "KRW-ETH": {
       "ticker": "KRW-ETH",
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 2079000.0,
-      "chg": -5.28,
+      "price": 2057000.0,
+      "chg": -6.29,
       "source": "upbit",
-      "asOf": "2026-12-05T06:27:35+09:00"
+      "asOf": "2026-12-05T07:28:53+09:00"
     }
   },
   "indicators": {
     "vix": {
-      "value": 21.78,
+      "value": 21.67,
       "prev": 18.46,
-      "chg": 17.96,
+      "chg": 17.39,
       "zone": "주의",
       "level": "caution",
-      "asOf": "2026-12-05T06:12:16+09:00",
+      "asOf": "2026-12-05T06:15:01+09:00",
       "source": "Yahoo Finance ^VIX",
       "stale": false
     },
     "fearGreed": {
-      "score": 39.9,
+      "score": 39.8,
       "prev": 47.1,
       "rating": "fear",
       "label": "공포",
       "level": "fear",
-      "asOf": "2026-12-04T21:15:31+00:00",
+      "asOf": "2026-12-04T22:10:29+00:00",
       "source": "CNN Fear & Greed",
       "stale": false
     },
@@ -226,7 +226,7 @@
       "stale": false
     }
   },
-  "indicatorsAt": "2026-12-05T06:27:37+09:00",
+  "indicatorsAt": "2026-12-05T07:28:56+09:00",
   "indicatorFail": [],
   "fail": [],
   "counts": {
