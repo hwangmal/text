@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-06T01:49:40Z",
-  "generatedAtKst": "2026-12-06T10:49:40+09:00",
-  "atLabel": "12-06 10:49",
+  "generatedAt": "2026-12-06T02:44:18Z",
+  "generatedAtKst": "2026-12-06T11:44:18+09:00",
+  "atLabel": "12-06 11:44",
   "source": "github-actions",
   "fx": {
     "usdKrw": 1318.85,
     "jpy100Krw": 820.49,
     "usdJpy": 160.74,
     "source": "open.er-api.com",
-    "at": "2026-12-06T10:49:40+09:00"
+    "at": "2026-12-06T11:44:18+09:00"
   },
   "quotes": {
     "238720": {
@@ -177,20 +177,20 @@
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 59918000.0,
-      "chg": 0.95,
+      "price": 60600000.0,
+      "chg": 2.09,
       "source": "upbit",
-      "asOf": "2026-12-06T10:49:37+09:00"
+      "asOf": "2026-12-06T11:44:13+09:00"
     },
     "KRW-ETH": {
       "ticker": "KRW-ETH",
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 1860000.0,
-      "chg": 1.47,
+      "price": 1890000.0,
+      "chg": 3.11,
       "source": "upbit",
-      "asOf": "2026-12-06T10:49:38+09:00"
+      "asOf": "2026-12-06T11:44:17+09:00"
     }
   },
   "indicators": {
@@ -205,8 +205,8 @@
       "stale": false
     },
     "fearGreed": {
-      "score": 39.9,
-      "prev": 47.2,
+      "score": 39.8,
+      "prev": 47.1,
       "rating": "fear",
       "label": "공포",
       "level": "fear",
@@ -226,7 +226,7 @@
       "stale": false
     }
   },
-  "indicatorsAt": "2026-12-06T10:49:40+09:00",
+  "indicatorsAt": "2026-12-06T11:44:18+09:00",
   "indicatorFail": [],
   "fail": [],
   "counts": {
