@@ -5,406 +5,530 @@
   "eventhouse.kr",
   "wevity.com"
  ],
- "generatedAt": "2026-12-07T00:35:36+09:00",
- "date": "2026-12-07",
- "dateLabel": "12월 7일 (월)",
+ "generatedAt": "2026-12-08T00:54:58+09:00",
+ "date": "2026-12-08",
+ "dateLabel": "12월 8일 (화)",
  "criteria": "오늘 마감 · 네이버페이·올리브영은 금액 무관, 그 외 5만 원 이상",
  "contestCriteria": "마감 D-0~D-7 · 이행시·N행시·슬로건·네이밍 공모전",
  "stats": {
-  "scanned": 56,
-  "picked": 15,
-  "contests": 3
+  "scanned": 67,
+  "picked": 20,
+  "contests": 4
  },
  "items": [
   {
-   "id": "321952",
-   "title": "[ 한국산림복지진흥원 ] 복권기금 초성퀴즈 풀고 네이버페이 받자 이벤트!!",
-   "host": "한국산림복지진흥원",
-   "category": "퀴즈/퍼즐",
+   "id": "321993",
+   "title": "[ 광주인재평생교육진흥원 ] 성인학습자 역량진단 설문하고 네이버페이 받자 이벤트!!",
+   "host": "광주인재평생교육진흥원",
+   "category": "설문/투표",
    "giftCate": "상품권",
-   "prize": "네이버페이 1만원권-20명",
+   "prize": "네이버페이 5천원권-120명",
+   "value": 5000,
+   "valueLabel": "5,000원",
+   "reason": "네이버페이",
+   "tags": [
+    "네이버페이"
+   ],
+   "period": "2026-12-03 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-15",
+   "howto": "① 설문 링크 접속 ② 진로·학습·심리 예비설문 응답 후 제출",
+   "hasForm": true,
+   "alreadySent": false,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321993-9eb5334d&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EA%B4%91%EC%A3%BC%EC%9D%B8%EC%9E%AC%ED%8F%89%EC%83%9D%EA%B5%90%EC%9C%A1%EC%A7%84%ED%9D%A5%EC%9B%90%20%EC%84%B1%EC%9D%B8%ED%95%99%EC%8A%B5%EC%9E%90%20%EC%97%AD%EB%9F%89%EC%A7%84%EB%8B%A8%20%EC%84%A4%EB%AC%B8%ED%95%98%EA%B3%A0%20%EA%B4%91%EC%A3%BC%EC%9D%B8%EC%9E%AC%ED%8F%89%EC%83%9D%EA%B5%90%EC%9C%A1%EC%A7%84%ED%9D%A5%EC%9B%90",
+    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321993-b660e152&go=4",
+    "formLabel": "이벤트하우스 폼주소",
+    "formGated": true
+   }
+  },
+  {
+   "id": "321989",
+   "title": "[ 영양군 ] 영양군 관광브랜드 이름 짓고 상금 5만원 받자 이벤트!!",
+   "host": "영양군",
+   "category": "댓글/단문",
+   "giftCate": "상품권",
+   "prize": "상금 5만원-1명 (포함 총) 6 명",
+   "value": 50000,
+   "valueLabel": "5만 원",
+   "reason": "5만 원 이상",
+   "tags": [],
+   "period": "2026-12-04 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-31",
+   "howto": "① 영양군 관광브랜드 이름 짓기 ② 이름과 간단한 의미 댓글",
+   "hasForm": false,
+   "alreadySent": false,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321989-2522e555&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EC%98%81%EC%96%91%EA%B5%B0%20%EC%98%81%EC%96%91%EA%B5%B0%20%EA%B4%80%EA%B4%91%EB%B8%8C%EB%9E%9C%EB%93%9C%20%EC%9D%B4%EB%A6%84%20%EC%A7%93%EA%B3%A0"
+   }
+  },
+  {
+   "id": "321899",
+   "title": "[ 겨례말큰사전 남북공동편.. ] 말차연구소 댓글 남기고 네이버페이 받자 이벤트!!",
+   "host": "겨례말큰사전 남북공동편찬사업회",
+   "category": "댓글/단문",
+   "giftCate": "상품권",
+   "prize": "네이버페이 1만원권-10명",
    "value": 10000,
    "valueLabel": "1만 원",
    "reason": "네이버페이",
    "tags": [
     "네이버페이"
    ],
-   "period": "2026-12-03 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
-   "announce": "2026-12-08",
-   "howto": "① 팔로우 ② 카드뉴스 초성퀴즈 확인 ③ 네 글자 정답 댓글",
-   "hasForm": false,
-   "alreadySent": false,
-   "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321952-a76f9db5&go=2",
-    "search": "https://search.naver.com/search.naver?query=%ED%95%9C%EA%B5%AD%EC%82%B0%EB%A6%BC%EB%B3%B5%EC%A7%80%EC%A7%84%ED%9D%A5%EC%9B%90%20%EB%B3%B5%EA%B6%8C%EA%B8%B0%EA%B8%88%20%EC%B4%88%EC%84%B1%ED%80%B4%EC%A6%88%20%ED%92%80%EA%B3%A0%20%ED%95%9C%EA%B5%AD%EC%82%B0%EB%A6%BC%EB%B3%B5%EC%A7%80%EC%A7%84%ED%9D%A5%EC%9B%90"
-   }
-  },
-  {
-   "id": "321918",
-   "title": "[ 춘천시 ] 춘천 스케이트장 유치 응원하고 3만원 받자 이벤트!!",
-   "host": "춘천시",
-   "category": "댓글/단문",
-   "giftCate": "상품권",
-   "prize": "네이버페이 3만원권-20명 (포함 총) 60 명",
-   "value": 30000,
-   "valueLabel": "3만 원",
-   "reason": "네이버페이",
-   "tags": [
-    "네이버페이"
-   ],
-   "period": "2026-12-02 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
+   "period": "2026-12-02 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
    "announce": "2026-12-09",
-   "howto": "① 춘천시 인스타 팔로우 ② 국제스케이트장 춘천 유치 응원 댓글",
+   "howto": "① 유튜브 구독 ② 영상 시청 ③ 댓글 작성",
    "hasForm": false,
    "alreadySent": false,
    "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321918-17a96877&go=2",
-    "search": "https://search.naver.com/search.naver?query=%EC%B6%98%EC%B2%9C%EC%8B%9C%20%EC%B6%98%EC%B2%9C%20%EC%8A%A4%EC%BC%80%EC%9D%B4%ED%8A%B8%EC%9E%A5%20%EC%9C%A0%EC%B9%98%20%EC%9D%91%EC%9B%90%ED%95%98%EA%B3%A0"
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321899-69f34b4f&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EA%B2%A8%EB%A1%80%EB%A7%90%ED%81%B0%EC%82%AC%EC%A0%84%20%EB%82%A8%EB%B6%81%EA%B3%B5%EB%8F%99%ED%8E%B8..%20%EB%A7%90%EC%B0%A8%EC%97%B0%EA%B5%AC%EC%86%8C%20%EB%8C%93%EA%B8%80%20%EB%82%A8%EA%B8%B0%EA%B3%A0"
    }
   },
   {
-   "id": "321846",
-   "title": "[ 경주시 ] 경주시 X 팔로우 리트윗하고 에어팟 노리자 이벤트!!",
-   "host": "경주시",
-   "category": "소문내기",
-   "giftCate": "가전제품",
-   "prize": "에어팟 프로 3-1명 (포함 총) 111 명",
-   "value": null,
-   "valueLabel": "",
-   "reason": "프리미엄 경품",
-   "tags": [
-    "에어팟"
-   ],
-   "period": "2026-12-01 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
-   "announce": "2026-12-14",
-   "howto": "① 경주시 X 팔로우 ② 이벤트글 리트윗 ③ 폼 제출",
-   "hasForm": true,
-   "alreadySent": false,
-   "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321846-b9aa8f5e&go=2",
-    "search": "https://search.naver.com/search.naver?query=%EA%B2%BD%EC%A3%BC%EC%8B%9C%20%EA%B2%BD%EC%A3%BC%EC%8B%9C%20%ED%8C%94%EB%A1%9C%EC%9A%B0%20%EB%A6%AC%ED%8A%B8%EC%9C%97%ED%95%98%EA%B3%A0%20%EC%97%90%EC%96%B4%ED%8C%9F",
-    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321846-21574d87&go=4",
-    "formLabel": "이벤트하우스 폼주소",
-    "formGated": true
-   }
-  },
-  {
-   "id": "321838",
-   "title": "[ 한국산림복지진흥원 ] 산림복지 SNS 만족도 설문하고 네이버페이 받자 이벤트!!",
-   "host": "한국산림복지진흥원",
-   "category": "설문/투표",
+   "id": "321882",
+   "title": "[ 전북특별자치도 자치경찰.. ] 자치경찰 객관식 퀴즈 풀고 올리브영 받자 이벤트!!",
+   "host": "전북특별자치도 자치경찰위원회",
+   "category": "퀴즈/퍼즐",
    "giftCate": "상품권",
-   "prize": "네이버페이 모바일 상품권 5천원권-100명",
-   "value": 5000,
-   "valueLabel": "5,000원",
-   "reason": "네이버페이",
-   "tags": [
-    "네이버페이"
-   ],
-   "period": "2026-12-01 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
-   "announce": "2026-12-11",
-   "howto": "① SNS 1개 이상 구독 ② 설문·구독캡처 제출",
-   "hasForm": true,
-   "alreadySent": false,
-   "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321838-e3cdd69b&go=2",
-    "search": "https://search.naver.com/search.naver?query=%ED%95%9C%EA%B5%AD%EC%82%B0%EB%A6%BC%EB%B3%B5%EC%A7%80%EC%A7%84%ED%9D%A5%EC%9B%90%20%EC%82%B0%EB%A6%BC%EB%B3%B5%EC%A7%80%20SNS%20%EB%A7%8C%EC%A1%B1%EB%8F%84%20%EC%84%A4%EB%AC%B8%ED%95%98%EA%B3%A0",
-    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321838-e259bbc1&go=4",
-    "formLabel": "이벤트하우스 폼주소",
-    "formGated": true
-   }
-  },
-  {
-   "id": "321837",
-   "title": "[ 인천광역시 교육청 ] 스쿨로그인 댓글 달고 상품권 받자 이벤트!!",
-   "host": "인천광역시 교육청",
-   "category": "댓글/단문",
-   "giftCate": "상품권",
-   "prize": "올리브영 5천원권-20명",
-   "value": 5000,
-   "valueLabel": "5,000원",
+   "prize": "올리브영 상품권 1만원권-30명",
+   "value": 10000,
+   "valueLabel": "1만 원",
    "reason": "올리브영",
    "tags": [
     "올리브영"
    ],
-   "period": "2026-12-01 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
-   "announce": "2026-12-09",
-   "howto": "① 유튜브 구독 ② 댓글 작성 ③ 폼제출",
+   "period": "2026-12-03 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-11",
+   "howto": "① 계정 팔로우 ② 하이라이트 EVENT 링크 폼 퀴즈 접수 ③ 참여완료 댓글",
    "hasForm": true,
    "alreadySent": false,
    "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321837-d9c6c2dd&go=2",
-    "search": "https://search.naver.com/search.naver?query=%EC%9D%B8%EC%B2%9C%EA%B4%91%EC%97%AD%EC%8B%9C%20%EA%B5%90%EC%9C%A1%EC%B2%AD%20%EC%8A%A4%EC%BF%A8%EB%A1%9C%EA%B7%B8%EC%9D%B8%20%EB%8C%93%EA%B8%80%20%EB%8B%AC%EA%B3%A0",
-    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321837-cc0af127&go=4",
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321882-adf4f9a5&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EC%A0%84%EB%B6%81%ED%8A%B9%EB%B3%84%EC%9E%90%EC%B9%98%EB%8F%84%20%EC%9E%90%EC%B9%98%EA%B2%BD%EC%B0%B0..%20%EC%9E%90%EC%B9%98%EA%B2%BD%EC%B0%B0%20%EA%B0%9D%EA%B4%80%EC%8B%9D%20%ED%80%B4%EC%A6%88",
+    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321882-23a87384&go=4",
     "formLabel": "이벤트하우스 폼주소",
     "formGated": true
    }
   },
   {
-   "id": "321835",
-   "title": "[ 오토인사이드 ] 유튜브 댓글 작성하고 네이버페이 받자 이벤트!!",
-   "host": "오토인사이드",
+   "id": "321872",
+   "title": "[ 북로그컴퍼니 ] 연말연시 선물할 책 설문하고 네이버페이 받자 이벤트!!",
+   "host": "북로그컴퍼니",
+   "category": "설문/투표",
+   "giftCate": "상품권",
+   "prize": "네이버페이 5천원권-10명",
+   "value": 5000,
+   "valueLabel": "5,000원",
+   "reason": "네이버페이",
+   "tags": [
+    "네이버페이"
+   ],
+   "period": "2026-12-03 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-09",
+   "howto": "① 프로필 링크 또는 QR 접속 ② 주고받고 싶은 책 설문 제출",
+   "hasForm": true,
+   "alreadySent": false,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321872-a2f0094a&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EB%B6%81%EB%A1%9C%EA%B7%B8%EC%BB%B4%ED%8D%BC%EB%8B%88%20%EC%97%B0%EB%A7%90%EC%97%B0%EC%8B%9C%20%EC%84%A0%EB%AC%BC%ED%95%A0%20%EC%84%A4%EB%AC%B8%ED%95%98%EA%B3%A0%20%EB%B6%81%EB%A1%9C%EA%B7%B8%EC%BB%B4%ED%8D%BC%EB%8B%88",
+    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321872-bbd54e4a&go=4",
+    "formLabel": "이벤트하우스 폼주소",
+    "formGated": true
+   }
+  },
+  {
+   "id": "321809",
+   "title": "[ 순천관광 ] 관광 SNS 설문하고 네이버페이 챙기자 이벤트!!",
+   "host": "순천관광",
+   "category": "설문/투표",
+   "giftCate": "상품권",
+   "prize": "네이버페이 포인트 1만원..-30명 (포함 총) 230 명",
+   "value": 10000,
+   "valueLabel": "1만 원",
+   "reason": "네이버페이",
+   "tags": [
+    "네이버페이"
+   ],
+   "period": "2026-12-02 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-10",
+   "howto": "① SNS택1 구독·좋아요 ② 설문·인증샷 제출 ③ 완료댓글",
+   "hasForm": true,
+   "alreadySent": false,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321809-ad75e1de&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EC%88%9C%EC%B2%9C%EA%B4%80%EA%B4%91%20%EA%B4%80%EA%B4%91%20SNS%20%EC%84%A4%EB%AC%B8%ED%95%98%EA%B3%A0%20%EC%B1%99%EA%B8%B0%EC%9E%90",
+    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321809-f92f5376&go=4",
+    "formLabel": "이벤트하우스 폼주소",
+    "formGated": true
+   }
+  },
+  {
+   "id": "321776",
+   "title": "[ 충북청년희망센터 ] 숨은 희몽이 찾고 네이버페이 1만원 타자 이벤트!!",
+   "host": "충북청년희망센터",
+   "category": "퀴즈/퍼즐",
+   "giftCate": "상품권",
+   "prize": "네이버페이 상품권 1만원권-50명",
+   "value": 10000,
+   "valueLabel": "1만 원",
+   "reason": "네이버페이",
+   "tags": [
+    "네이버페이"
+   ],
+   "period": "2026-12-02 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-11",
+   "howto": "① 팔로우·좋아요 ② 희몽이 수 댓글 ③ 인증폼 제출",
+   "hasForm": true,
+   "alreadySent": false,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321776-9d42c5bc&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EC%B6%A9%EB%B6%81%EC%B2%AD%EB%85%84%ED%9D%AC%EB%A7%9D%EC%84%BC%ED%84%B0%20%EC%88%A8%EC%9D%80%20%ED%9D%AC%EB%AA%BD%EC%9D%B4%20%EC%B0%BE%EA%B3%A0%201%EB%A7%8C%EC%9B%90",
+    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321776-48ce9877&go=4",
+    "formLabel": "이벤트하우스 폼주소",
+    "formGated": true
+   }
+  },
+  {
+   "id": "321774",
+   "title": "[ 수원시미디어센터 ] 희망활동 설문하고 네이버페이 받자 이벤트!!",
+   "host": "수원시미디어센터",
+   "category": "설문/투표",
+   "giftCate": "상품권",
+   "prize": "네이버페이 상품권 1만원..-10명 (포함 총) 30 명",
+   "value": 10000,
+   "valueLabel": "1만 원",
+   "reason": "네이버페이",
+   "tags": [
+    "네이버페이"
+   ],
+   "period": "2026-12-02 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-09",
+   "howto": "① 팔로우·좋아요 ② 활동설문 ③ 완료댓글",
+   "hasForm": true,
+   "alreadySent": false,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321774-9ab41fe9&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EC%88%98%EC%9B%90%EC%8B%9C%EB%AF%B8%EB%94%94%EC%96%B4%EC%84%BC%ED%84%B0%20%ED%9D%AC%EB%A7%9D%ED%99%9C%EB%8F%99%20%EC%84%A4%EB%AC%B8%ED%95%98%EA%B3%A0%20%EC%88%98%EC%9B%90%EC%8B%9C%EB%AF%B8%EB%94%94%EC%96%B4%EC%84%BC%ED%84%B0",
+    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321774-b53a9832&go=4",
+    "formLabel": "이벤트하우스 폼주소",
+    "formGated": true
+   }
+  },
+  {
+   "id": "321769",
+   "title": "[ 한국지역난방공사 ] 기후시민증 꾸미고 네이버페이 1만원 받자 이벤트!!",
+   "host": "한국지역난방공사",
+   "category": "참여인증",
+   "giftCate": "상품권",
+   "prize": "네이버페이 포인트 1만원권-10명",
+   "value": 10000,
+   "valueLabel": "1만 원",
+   "reason": "네이버페이",
+   "tags": [
+    "네이버페이"
+   ],
+   "period": "2026-12-02 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-10",
+   "howto": "① 팔로우 ② 시민증 발급·캡처·꾸미기 ③ 해시태그 인증샷 게시 ④ 인증폼 제출",
+   "hasForm": true,
+   "alreadySent": false,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321769-16713088&go=2",
+    "search": "https://search.naver.com/search.naver?query=%ED%95%9C%EA%B5%AD%EC%A7%80%EC%97%AD%EB%82%9C%EB%B0%A9%EA%B3%B5%EC%82%AC%20%EA%B8%B0%ED%9B%84%EC%8B%9C%EB%AF%BC%EC%A6%9D%20%EA%BE%B8%EB%AF%B8%EA%B3%A0%201%EB%A7%8C%EC%9B%90%20%ED%95%9C%EA%B5%AD%EC%A7%80%EC%97%AD%EB%82%9C%EB%B0%A9%EA%B3%B5%EC%82%AC",
+    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321769-0fc64ae5&go=4",
+    "formLabel": "이벤트하우스 폼주소",
+    "formGated": true
+   }
+  },
+  {
+   "id": "321712",
+   "title": "[ 한국양성평등교육진흥원 ] 양평원 인지도 설문하고 네이버페이 1만원 타자 이벤트!!",
+   "host": "한국양성평등교육진흥원",
+   "category": "설문/투표",
+   "giftCate": "상품권",
+   "prize": "네이버페이 상품권 1만원권-100명",
+   "value": 10000,
+   "valueLabel": "1만 원",
+   "reason": "네이버페이",
+   "tags": [
+    "네이버페이"
+   ],
+   "period": "2026-12-02 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-15",
+   "howto": "① 설문 접속 ② 기관 인지도 조사 응답 후 제출",
+   "hasForm": true,
+   "alreadySent": true,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321712-fb9bdabe&go=2",
+    "search": "https://search.naver.com/search.naver?query=%ED%95%9C%EA%B5%AD%EC%96%91%EC%84%B1%ED%8F%89%EB%93%B1%EA%B5%90%EC%9C%A1%EC%A7%84%ED%9D%A5%EC%9B%90%20%EC%96%91%ED%8F%89%EC%9B%90%20%EC%9D%B8%EC%A7%80%EB%8F%84%20%EC%84%A4%EB%AC%B8%ED%95%98%EA%B3%A0%201%EB%A7%8C%EC%9B%90",
+    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321712-fc8b8d1e&go=4",
+    "formLabel": "이벤트하우스 폼주소",
+    "formGated": true
+   }
+  },
+  {
+   "id": "321698",
+   "title": "[ 한국남부발전 ] 기후 시민증 꾸며 올리고 네이버페이 받자 이벤트!!",
+   "host": "한국남부발전",
+   "category": "참여인증",
+   "giftCate": "상품권",
+   "prize": "네이버페이 1만원권-30명",
+   "value": 10000,
+   "valueLabel": "1만 원",
+   "reason": "네이버페이",
+   "tags": [
+    "네이버페이"
+   ],
+   "period": "2026-12-01 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-15",
+   "howto": "① 인스타 포함 SNS 2종 팔로우 ② 기후시민증 발급·캡처·꾸미기 ③ 해시태그와 인스타 게시 ④ 아이디·게시글·팔로우 인증샷 폼 제출",
+   "hasForm": false,
+   "alreadySent": true,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321698-6425bece&go=2",
+    "search": "https://search.naver.com/search.naver?query=%ED%95%9C%EA%B5%AD%EB%82%A8%EB%B6%80%EB%B0%9C%EC%A0%84%20%EA%B8%B0%ED%9B%84%20%EC%8B%9C%EB%AF%BC%EC%A6%9D%20%EA%BE%B8%EB%A9%B0%20%EC%98%AC%EB%A6%AC%EA%B3%A0"
+   }
+  },
+  {
+   "id": "321695",
+   "title": "[ 청양군 ] 버섯 도감 감상평 남기고 네이버페이 받자 이벤트!!",
+   "host": "청양군",
    "category": "댓글/단문",
    "giftCate": "상품권",
-   "prize": "네이버페이 2만원권-00명",
+   "prize": "네이버페이 포인트 1만원-15명",
+   "value": 10000,
+   "valueLabel": "1만 원",
+   "reason": "네이버페이",
+   "tags": [
+    "네이버페이"
+   ],
+   "period": "2026-12-01 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-11",
+   "howto": "① 유튜브 구독 ② 댓글 작성 ③ 폼제출",
+   "hasForm": true,
+   "alreadySent": true,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321695-05c5b208&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EC%B2%AD%EC%96%91%EA%B5%B0%20%EB%B2%84%EC%84%AF%20%EB%8F%84%EA%B0%90%20%EA%B0%90%EC%83%81%ED%8F%89%20%EB%82%A8%EA%B8%B0%EA%B3%A0",
+    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321695-3ad14475&go=4",
+    "formLabel": "이벤트하우스 폼주소",
+    "formGated": true
+   }
+  },
+  {
+   "id": "321659",
+   "title": "[ 웹케시그룹 ] 빈칸에 맞는 퍼즐 찾고 네이버페이 챙기자 이벤트!!",
+   "host": "웹케시그룹",
+   "category": "퀴즈/퍼즐",
+   "giftCate": "상품권",
+   "prize": "네이버페이 포인트 1만원권-30명",
+   "value": 10000,
+   "valueLabel": "1만 원",
+   "reason": "네이버페이",
+   "tags": [
+    "네이버페이"
+   ],
+   "period": "2026-12-01 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-10",
+   "howto": "① 팔로우 ② 빈칸에 맞는 퍼즐 번호 댓글 남기기",
+   "hasForm": false,
+   "alreadySent": true,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321659-7fbb6ad2&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EC%9B%B9%EC%BC%80%EC%8B%9C%EA%B7%B8%EB%A3%B9%20%EB%B9%88%EC%B9%B8%EC%97%90%20%EB%A7%9E%EB%8A%94%20%ED%8D%BC%EC%A6%90%20%EC%B0%BE%EA%B3%A0"
+   }
+  },
+  {
+   "id": "321489",
+   "title": "[ 소비자공익네트워크 ] 장바구니 재료 찾고 네이버페이 챙기자 이벤트!!",
+   "host": "소비자공익네트워크",
+   "category": "퀴즈/퍼즐",
+   "giftCate": "상품권",
+   "prize": "네이버페이 5천원-100명",
+   "value": 5000,
+   "valueLabel": "5,000원",
+   "reason": "네이버페이",
+   "tags": [
+    "네이버페이"
+   ],
+   "period": "2026-11-26 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-15",
+   "howto": "① 팔로우 ② 릴스 시청 좋아요 ③ 바뀐 재료 3개이상 댓글",
+   "hasForm": false,
+   "alreadySent": false,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321489-3e102c1e&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EC%86%8C%EB%B9%84%EC%9E%90%EA%B3%B5%EC%9D%B5%EB%84%A4%ED%8A%B8%EC%9B%8C%ED%81%AC%20%EC%9E%A5%EB%B0%94%EA%B5%AC%EB%8B%88%20%EC%9E%AC%EB%A3%8C%20%EC%B0%BE%EA%B3%A0%20%EC%B1%99%EA%B8%B0%EC%9E%90"
+   }
+  },
+  {
+   "id": "321376",
+   "title": "[ 남원시립김병종미술관 ] 미술관 전시 공유하고 상품권 노리자 이벤트!!",
+   "host": "남원시립김병종미술관",
+   "category": "소문내기",
+   "giftCate": "상품권",
+   "prize": "올리브영 3만원권-20명 (포함 총) 100 명",
+   "value": 30000,
+   "valueLabel": "3만 원",
+   "reason": "올리브영",
+   "tags": [
+    "올리브영"
+   ],
+   "period": "2026-11-27 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-10",
+   "howto": "① 팔로우 ② 전시 공유 ③ 둘다 캡처 폼제출",
+   "hasForm": true,
+   "alreadySent": false,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321376-4549b2ad&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EB%82%A8%EC%9B%90%EC%8B%9C%EB%A6%BD%EA%B9%80%EB%B3%91%EC%A2%85%EB%AF%B8%EC%88%A0%EA%B4%80%20%EB%AF%B8%EC%88%A0%EA%B4%80%20%EC%A0%84%EC%8B%9C%20%EA%B3%B5%EC%9C%A0%ED%95%98%EA%B3%A0%20%EB%82%A8%EC%9B%90%EC%8B%9C%EB%A6%BD%EA%B9%80%EB%B3%91%EC%A2%85%EB%AF%B8%EC%88%A0%EA%B4%80",
+    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321376-e85f64b0&go=4",
+    "formLabel": "이벤트하우스 폼주소",
+    "formGated": true
+   }
+  },
+  {
+   "id": "321343",
+   "title": "[ 금연길라잡이 ] 금연길라잡이 N행시 짓고 네이버페이 받자 이벤트!!",
+   "host": "금연길라잡이",
+   "category": "행시응모",
+   "giftCate": "상품권",
+   "prize": "네이버페이 2만원권-3명 (포함 총) 23 명",
    "value": 20000,
    "valueLabel": "2만 원",
    "reason": "네이버페이",
    "tags": [
     "네이버페이"
    ],
-   "period": "2026-12-02 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
-   "announce": "2026-12-11",
-   "howto": "① 유튜브 구독 ② 댓글 작성 ③ 폼제출",
-   "hasForm": true,
-   "alreadySent": false,
-   "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321835-7260b2ea&go=2",
-    "search": "https://search.naver.com/search.naver?query=%EC%98%A4%ED%86%A0%EC%9D%B8%EC%82%AC%EC%9D%B4%EB%93%9C%20%EC%9C%A0%ED%8A%9C%EB%B8%8C%20%EB%8C%93%EA%B8%80%20%EC%9E%91%EC%84%B1%ED%95%98%EA%B3%A0%20%EC%98%A4%ED%86%A0%EC%9D%B8%EC%82%AC%EC%9D%B4%EB%93%9C",
-    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321835-8ba9fac0&go=4",
-    "formLabel": "이벤트하우스 폼주소",
-    "formGated": true
-   }
-  },
-  {
-   "id": "321821",
-   "title": "[ 사리풀빌라 ] 경주 댓글 쓰고 풀빌라 숙박권 노리자 이벤트!!",
-   "host": "사리풀빌라",
-   "category": "댓글/단문",
-   "giftCate": "여행권",
-   "prize": "풀빌라 숙박권-00명 (포함 총) 0 명",
-   "value": null,
-   "valueLabel": "",
-   "reason": "프리미엄 경품",
-   "tags": [
-    "숙박권"
-   ],
-   "period": "2026-12-02 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
-   "announce": "2026-12-08",
-   "howto": "① 두 계정 팔로우·좋아요 ② 경주 댓글",
+   "period": "2026-11-24 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-15",
+   "howto": "① 블로그 이웃 추가 ② N행시 댓글 작성",
    "hasForm": false,
    "alreadySent": false,
    "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321821-d6228f44&go=2",
-    "search": "https://search.naver.com/search.naver?query=%EC%82%AC%EB%A6%AC%ED%92%80%EB%B9%8C%EB%9D%BC%20%EA%B2%BD%EC%A3%BC%20%EB%8C%93%EA%B8%80%20%EC%93%B0%EA%B3%A0%20%ED%92%80%EB%B9%8C%EB%9D%BC"
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321343-81c824ab&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EA%B8%88%EC%97%B0%EA%B8%B8%EB%9D%BC%EC%9E%A1%EC%9D%B4%20%EA%B8%88%EC%97%B0%EA%B8%B8%EB%9D%BC%EC%9E%A1%EC%9D%B4%20N%ED%96%89%EC%8B%9C%20%EC%A7%93%EA%B3%A0%20%EA%B8%88%EC%97%B0%EA%B8%B8%EB%9D%BC%EC%9E%A1%EC%9D%B4"
    }
   },
   {
-   "id": "321763",
-   "title": "[ 순천시 ] 순천시 주간 퀴즈 풀고 네이버페이 받자 이벤트!!",
-   "host": "순천시",
-   "category": "퀴즈/퍼즐",
-   "giftCate": "상품권",
-   "prize": "네이버페이 1만원권-50명 (포함 총) 140 명",
-   "value": 10000,
-   "valueLabel": "1만 원",
-   "reason": "네이버페이",
-   "tags": [
-    "네이버페이"
-   ],
-   "period": "2026-12-03 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
-   "announce": "2026-12-10",
-   "howto": "① 카톡 순천시청 친구추가 ② 매주 퀴즈 정답 제출",
-   "hasForm": true,
-   "alreadySent": false,
-   "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321763-ecb0ca0a&go=2",
-    "search": "https://search.naver.com/search.naver?query=%EC%88%9C%EC%B2%9C%EC%8B%9C%20%EC%88%9C%EC%B2%9C%EC%8B%9C%20%EC%A3%BC%EA%B0%84%20%ED%80%B4%EC%A6%88%20%ED%92%80%EA%B3%A0",
-    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321763-5715abc2&go=4",
-    "formLabel": "이벤트하우스 폼주소",
-    "formGated": true
-   }
-  },
-  {
-   "id": "321756",
-   "title": "[ 삼척시 ] 해맞이 명소 퀴즈 맞히고 네이버페이 타자 이벤트!!",
-   "host": "삼척시",
-   "category": "퀴즈/퍼즐",
-   "giftCate": "상품권",
-   "prize": "네이버페이 포인트 5천원권-135명",
-   "value": 5000,
-   "valueLabel": "5,000원",
-   "reason": "네이버페이",
-   "tags": [
-    "네이버페이"
-   ],
-   "period": "2026-12-01 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
-   "announce": "2026-12-10",
-   "howto": "① 페북·인스타 구독 ② 정답·개인정보 폼 제출",
-   "hasForm": true,
-   "alreadySent": false,
-   "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321756-3f60f2d0&go=2",
-    "search": "https://search.naver.com/search.naver?query=%EC%82%BC%EC%B2%99%EC%8B%9C%20%ED%95%B4%EB%A7%9E%EC%9D%B4%20%EB%AA%85%EC%86%8C%20%ED%80%B4%EC%A6%88%20%EB%A7%9E%ED%9E%88%EA%B3%A0",
-    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321756-ef0d5bfc&go=4",
-    "formLabel": "이벤트하우스 폼주소",
-    "formGated": true
-   }
-  },
-  {
-   "id": "321731",
-   "title": "[ 국립수산물품질관리원 ] 천일염이력제 설문하고 네이버페이 받자 이벤트!!",
-   "host": "국립수산물품질관리원",
+   "id": "321228",
+   "title": "[ 서울특별시 강서구 ] 강서구 SNS 설문하고 올리브영 상품권 받자 이벤트!!",
+   "host": "서울특별시 강서구",
    "category": "설문/투표",
    "giftCate": "상품권",
-   "prize": "네이버페이 포인트-110명",
-   "value": null,
-   "valueLabel": "",
-   "reason": "네이버페이",
-   "tags": [
-    "네이버페이"
-   ],
-   "period": "2026-12-02 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
-   "announce": "2026-12-11",
-   "howto": "① SNS 팔로우 ② 천일염이력제 만족도 설문제출",
-   "hasForm": true,
-   "alreadySent": false,
-   "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321731-cb7bc108&go=2",
-    "search": "https://search.naver.com/search.naver?query=%EA%B5%AD%EB%A6%BD%EC%88%98%EC%82%B0%EB%AC%BC%ED%92%88%EC%A7%88%EA%B4%80%EB%A6%AC%EC%9B%90%20%EC%B2%9C%EC%9D%BC%EC%97%BC%EC%9D%B4%EB%A0%A5%EC%A0%9C%20%EC%84%A4%EB%AC%B8%ED%95%98%EA%B3%A0%20%EA%B5%AD%EB%A6%BD%EC%88%98%EC%82%B0%EB%AC%BC%ED%92%88%EC%A7%88%EA%B4%80%EB%A6%AC%EC%9B%90",
-    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321731-9236f264&go=4",
-    "formLabel": "이벤트하우스 폼주소",
-    "formGated": true
-   }
-  },
-  {
-   "id": "321578",
-   "title": "[ 축산물품질평가원 ] 카톡 채널 친구추가 올리브영권 챙기자 이벤트!!",
-   "host": "축산물품질평가원",
-   "category": "단순응모",
-   "giftCate": "상품권",
-   "prize": "올리브영 5천원권-40명",
-   "value": 5000,
-   "valueLabel": "5,000원",
+   "prize": "올리브영 2만원권-20명 (포함 총) 170 명",
+   "value": 20000,
+   "valueLabel": "2만 원",
    "reason": "올리브영",
    "tags": [
     "올리브영"
    ],
-   "period": "2026-11-30 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
-   "announce": "2026-12-09",
-   "howto": "① 카톡 채널검색 ② 친구추가 ③ 캡처 폼제출",
-   "hasForm": true,
-   "alreadySent": false,
-   "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321578-9d1ba3b8&go=2",
-    "search": "https://search.naver.com/search.naver?query=%EC%B6%95%EC%82%B0%EB%AC%BC%ED%92%88%EC%A7%88%ED%8F%89%EA%B0%80%EC%9B%90%20%EC%B9%B4%ED%86%A1%20%EC%B1%84%EB%84%90%20%EC%B9%9C%EA%B5%AC%EC%B6%94%EA%B0%80%20%EC%98%AC%EB%A6%AC%EB%B8%8C%EC%98%81%EA%B6%8C",
-    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321578-144621a6&go=4",
-    "formLabel": "이벤트하우스 폼주소",
-    "formGated": true
-   }
-  },
-  {
-   "id": "321476",
-   "title": "[ 서울특별시 중구 ] 뉴스 빈칸퀴즈 풀고 5만원 상품권 받자 이벤트!!",
-   "host": "서울특별시 중구",
-   "category": "퀴즈/퍼즐",
-   "giftCate": "상품권",
-   "prize": "신세계상품권 5만원권-10명 (포함 총) 200 명",
-   "value": 50000,
-   "valueLabel": "5만 원",
-   "reason": "5만 원 이상",
-   "tags": [
-    "신세계상품권"
-   ],
-   "period": "2026-11-30 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
+   "period": "2026-11-24 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
    "announce": "2026-12-11",
-   "howto": "① 4번째 기사 ② 빈칸정답 ③ 설문 정보입력 제출",
+   "howto": "① SNS 만족도 설문 ② 인스타 팔로우 인증시 추가추첨",
    "hasForm": true,
    "alreadySent": false,
    "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321476-6dde7e11&go=2",
-    "search": "https://search.naver.com/search.naver?query=%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C%20%EC%A4%91%EA%B5%AC%20%EB%89%B4%EC%8A%A4%20%EB%B9%88%EC%B9%B8%ED%80%B4%EC%A6%88%20%ED%92%80%EA%B3%A0",
-    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321476-7d223950&go=4",
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321228-c072742f&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C%20%EA%B0%95%EC%84%9C%EA%B5%AC%20%EA%B0%95%EC%84%9C%EA%B5%AC%20SNS%20%EC%84%A4%EB%AC%B8%ED%95%98%EA%B3%A0",
+    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321228-cbaf4a90&go=4",
     "formLabel": "이벤트하우스 폼주소",
     "formGated": true
    }
   },
   {
-   "id": "321365",
-   "title": "[ 한국저작권위원회 ] 저작권 강의 추천해 네이버페이 받자 이벤트!!",
-   "host": "한국저작권위원회",
-   "category": "댓글/단문",
-   "giftCate": "상품권",
-   "prize": "네이버페이 5천원권-50명",
-   "value": 5000,
-   "valueLabel": "5,000원",
-   "reason": "네이버페이",
-   "tags": [
-    "네이버페이"
-   ],
-   "period": "2026-11-27 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
-   "announce": "2026-12-08",
-   "howto": "① 폼에 희망 교육주제 제출 ② 참여완료 댓글",
-   "hasForm": true,
-   "alreadySent": false,
-   "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321365-a9463cd3&go=2",
-    "search": "https://search.naver.com/search.naver?query=%ED%95%9C%EA%B5%AD%EC%A0%80%EC%9E%91%EA%B6%8C%EC%9C%84%EC%9B%90%ED%9A%8C%20%EC%A0%80%EC%9E%91%EA%B6%8C%20%EA%B0%95%EC%9D%98%20%EC%B6%94%EC%B2%9C%ED%95%B4%20%ED%95%9C%EA%B5%AD%EC%A0%80%EC%9E%91%EA%B6%8C%EC%9C%84%EC%9B%90%ED%9A%8C",
-    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321365-d38ac95e&go=4",
-    "formLabel": "이벤트하우스 폼주소",
-    "formGated": true
-   }
-  },
-  {
-   "id": "321123",
-   "title": "[ 경북나드리 ] 경북 힐링 관광지 투표하고 에어팟 받자 이벤트!!",
-   "host": "경북나드리",
+   "id": "321215",
+   "title": "[ 대한민국 구석구석 ] 야간관광 테마관 운영 설문하고 상품권 받자 이벤트!!",
+   "host": "대한민국 구석구석",
    "category": "설문/투표",
-   "giftCate": "가전제품",
-   "prize": "에어팟 프로 3세대-1명 (포함 총) 25 명",
-   "value": null,
-   "valueLabel": "",
-   "reason": "프리미엄 경품",
+   "giftCate": "상품권",
+   "prize": "올리브영 3만원권-3명 (포함 총) 103 명",
+   "value": 30000,
+   "valueLabel": "3만 원",
+   "reason": "올리브영",
    "tags": [
-    "에어팟"
+    "올리브영"
    ],
-   "period": "2026-11-24 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
-   "announce": "2026-12-09",
-   "howto": "① 경북나드리 접속 ② 가고 싶은 힐링명소 투표",
+   "period": "2026-11-25 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-11",
+   "howto": "① 야간관광 테마관 둘러보기 ② 만족도 조사 참여",
    "hasForm": false,
    "alreadySent": false,
    "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321123-a8163e6b&go=2",
-    "search": "https://search.naver.com/search.naver?query=%EA%B2%BD%EB%B6%81%EB%82%98%EB%93%9C%EB%A6%AC%20%EA%B2%BD%EB%B6%81%20%ED%9E%90%EB%A7%81%20%EA%B4%80%EA%B4%91%EC%A7%80%20%ED%88%AC%ED%91%9C%ED%95%98%EA%B3%A0"
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321215-d96fc598&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EB%8C%80%ED%95%9C%EB%AF%BC%EA%B5%AD%20%EA%B5%AC%EC%84%9D%EA%B5%AC%EC%84%9D%20%EC%95%BC%EA%B0%84%EA%B4%80%EA%B4%91%20%ED%85%8C%EB%A7%88%EA%B4%80%20%EC%9A%B4%EC%98%81"
    }
   },
   {
-   "id": "320927",
-   "title": "[ 충남관광 ] 충남관광 SNS 만족도 조사하고 올영 상품권 받자 이벤트!!",
-   "host": "충남관광",
+   "id": "321196",
+   "title": "[ 충청북도교육청미디어교.. ] 미디어교육센터 SNS 설문하고 올리브영 1만원 받자 이벤트!!",
+   "host": "충청북도교육청미디어교육센터",
    "category": "설문/투표",
    "giftCate": "상품권",
-   "prize": "올리브영 모바일상품권 1만원권-30명",
+   "prize": "올리브영 상품권 1만원-90명",
    "value": 10000,
    "valueLabel": "1만 원",
    "reason": "올리브영",
    "tags": [
     "올리브영"
    ],
-   "period": "2026-11-23 ~ 2026-12-07 24 :00",
-   "deadline": "2026-12-07",
+   "period": "2026-11-25 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
    "announce": "2026-12-11",
-   "howto": "① 충남관광 팔로우 ② 프로필 설문 링크 접속 ③ 만족도 조사 제출",
+   "howto": "① 카드뉴스 QR 접속 ② 공식 SNS 만족도 설문 제출",
    "hasForm": true,
    "alreadySent": false,
    "links": {
-    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=320927-37a7616d&go=2",
-    "search": "https://search.naver.com/search.naver?query=%EC%B6%A9%EB%82%A8%EA%B4%80%EA%B4%91%20%EC%B6%A9%EB%82%A8%EA%B4%80%EA%B4%91%20SNS%20%EB%A7%8C%EC%A1%B1%EB%8F%84%20%EC%A1%B0%EC%82%AC%ED%95%98%EA%B3%A0",
-    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=320927-f85b6353&go=4",
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321196-5bcbdcdc&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EC%B6%A9%EC%B2%AD%EB%B6%81%EB%8F%84%EA%B5%90%EC%9C%A1%EC%B2%AD%EB%AF%B8%EB%94%94%EC%96%B4%EA%B5%90..%20%EB%AF%B8%EB%94%94%EC%96%B4%EA%B5%90%EC%9C%A1%EC%84%BC%ED%84%B0%20SNS%20%EC%84%A4%EB%AC%B8%ED%95%98%EA%B3%A0%20%EC%98%AC%EB%A6%AC%EB%B8%8C%EC%98%81",
+    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321196-f2e8d053&go=4",
+    "formLabel": "이벤트하우스 폼주소",
+    "formGated": true
+   }
+  },
+  {
+   "id": "321194",
+   "title": "[ 고준위방사성폐기물관리.. ] 방폐물 안전관리 영상 감상평 쓰고 올리브영 받자 이벤트!!",
+   "host": "고준위방사성폐기물관리위원회",
+   "category": "댓글/단문",
+   "giftCate": "상품권",
+   "prize": "올리브영 모바일상품권 5천원-100명",
+   "value": 5000,
+   "valueLabel": "5,000원",
+   "reason": "올리브영",
+   "tags": [
+    "올리브영"
+   ],
+   "period": "2026-11-24 ~ 2026-12-08 24 :00",
+   "deadline": "2026-12-08",
+   "announce": "2026-12-11",
+   "howto": "① 구독 팔로우 ② 영상시청 감상평 댓글 ③ 폼인증",
+   "hasForm": true,
+   "alreadySent": false,
+   "links": {
+    "detail": "https://www.eventhouse.kr/site/fgo.php?fnum=321194-344c4ce2&go=2",
+    "search": "https://search.naver.com/search.naver?query=%EA%B3%A0%EC%A4%80%EC%9C%84%EB%B0%A9%EC%82%AC%EC%84%B1%ED%8F%90%EA%B8%B0%EB%AC%BC%EA%B4%80%EB%A6%AC..%20%EB%B0%A9%ED%8F%90%EB%AC%BC%20%EC%95%88%EC%A0%84%EA%B4%80%EB%A6%AC%20%EC%98%81%EC%83%81%20%EA%B0%90%EC%83%81%ED%8F%89",
+    "form": "https://www.eventhouse.kr/sites/fgo.php?fnum=321194-91199aee&go=4",
     "formLabel": "이벤트하우스 폼주소",
     "formGated": true
    }
@@ -424,8 +548,8 @@
    "valueLabel": "1만 원",
    "period": "2026-12-01 ~ 2026-12-11",
    "deadline": "2026-12-11",
-   "dday": 4,
-   "ddayLabel": "D-4",
+   "dday": 3,
+   "ddayLabel": "D-3",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112653",
@@ -446,8 +570,8 @@
    "valueLabel": "5만 원",
    "period": "2026-11-09 ~ 2026-12-11",
    "deadline": "2026-12-11",
-   "dday": 4,
-   "ddayLabel": "D-4",
+   "dday": 3,
+   "ddayLabel": "D-3",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112223",
@@ -468,13 +592,35 @@
    "valueLabel": "100만 원",
    "period": "2026-11-30 ~ 2026-12-11",
    "deadline": "2026-12-11",
-   "dday": 4,
-   "ddayLabel": "D-4",
+   "dday": 3,
+   "ddayLabel": "D-3",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112648",
     "homepage": "https://www.jntp.or.kr/base/board/read?boardManagementNo=16&boardNo=5266&menuLevel=2&menuNo=60",
     "homepageLabel": "jntp.or.kr"
+   }
+  },
+  {
+   "id": "contest-112718",
+   "kind": "contest",
+   "title": "우리 동네 무명(無名) 공간 명칭 아이디어 공모",
+   "host": "가평군",
+   "category": "공모전",
+   "contestType": "네이밍",
+   "genre": "기획/아이디어",
+   "prize": "총 상금 1천만원이하 · 1등 20만원",
+   "value": 200000,
+   "valueLabel": "20만 원",
+   "period": "2026-12-04 ~ 2026-12-14",
+   "deadline": "2026-12-14",
+   "dday": 6,
+   "ddayLabel": "D-6",
+   "source": "위비티 wevity.com",
+   "links": {
+    "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112718",
+    "homepage": "https://www.gp.go.kr/",
+    "homepageLabel": "gp.go.kr"
    }
   }
  ]
