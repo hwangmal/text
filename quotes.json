@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-07T10:00:24Z",
-  "generatedAtKst": "2026-12-07T19:00:24+09:00",
-  "atLabel": "12-07 19:00",
+  "generatedAt": "2026-12-07T11:15:33Z",
+  "generatedAtKst": "2026-12-07T20:15:33+09:00",
+  "atLabel": "12-07 20:15",
   "source": "github-actions",
   "fx": {
     "usdKrw": 1317.64,
     "jpy100Krw": 819.82,
     "usdJpy": 160.72,
     "source": "open.er-api.com",
-    "at": "2026-12-07T19:00:24+09:00"
+    "at": "2026-12-07T20:15:33+09:00"
   },
   "quotes": {
     "238720": {
@@ -177,30 +177,30 @@
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 65332000.0,
-      "chg": 2.87,
+      "price": 64702000.0,
+      "chg": 1.88,
       "source": "upbit",
-      "asOf": "2026-12-07T19:00:22+09:00"
+      "asOf": "2026-12-07T20:15:29+09:00"
     },
     "KRW-ETH": {
       "ticker": "KRW-ETH",
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 2042000.0,
-      "chg": 4.13,
+      "price": 2010000.0,
+      "chg": 2.5,
       "source": "upbit",
-      "asOf": "2026-12-07T19:00:18+09:00"
+      "asOf": "2026-12-07T20:15:27+09:00"
     }
   },
   "indicators": {
     "vix": {
-      "value": 21.56,
+      "value": 22.22,
       "prev": 21.67,
-      "chg": -0.51,
+      "chg": 2.54,
       "zone": "주의",
       "level": "caution",
-      "asOf": "2026-12-07T18:45:01+09:00",
+      "asOf": "2026-12-07T20:00:16+09:00",
       "source": "Yahoo Finance ^VIX",
       "stale": false
     },
@@ -210,7 +210,7 @@
       "rating": "fear",
       "label": "공포",
       "level": "fear",
-      "asOf": "2026-12-07T09:43:31+00:00",
+      "asOf": "2026-12-07T10:58:46+00:00",
       "source": "CNN Fear & Greed",
       "stale": false
     },
@@ -226,7 +226,7 @@
       "stale": false
     }
   },
-  "indicatorsAt": "2026-12-07T19:00:24+09:00",
+  "indicatorsAt": "2026-12-07T20:15:33+09:00",
   "indicatorFail": [],
   "fail": [],
   "counts": {
