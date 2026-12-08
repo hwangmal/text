@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-08T19:51:52Z",
-  "generatedAtKst": "2026-12-09T04:51:52+09:00",
-  "atLabel": "12-09 04:51",
+  "generatedAt": "2026-12-08T20:46:07Z",
+  "generatedAtKst": "2026-12-09T05:46:07+09:00",
+  "atLabel": "12-09 05:46",
   "source": "github-actions",
   "fx": {
     "usdKrw": 1312.79,
     "jpy100Krw": 818.67,
     "usdJpy": 160.36,
     "source": "open.er-api.com",
-    "at": "2026-12-09T04:51:52+09:00"
+    "at": "2026-12-09T05:46:07+09:00"
   },
   "quotes": {
     "238720": {
@@ -137,30 +137,30 @@
       "market": "US",
       "currency": "USD",
       "name": "ProShares UltraPro QQQ",
-      "price": 48.085,
-      "chg": 2.27,
+      "price": 48.257,
+      "chg": 2.63,
       "source": "yahoo",
-      "asOf": "2026-12-09T04:51:49+09:00"
+      "asOf": "2026-12-09T05:46:04+09:00"
     },
     "QLD": {
       "ticker": "QLD",
       "market": "US",
       "currency": "USD",
       "name": "ProShares Ultra QQQ",
-      "price": 71.15,
-      "chg": 1.53,
+      "price": 71.35,
+      "chg": 1.81,
       "source": "yahoo",
-      "asOf": "2026-12-09T04:51:43+09:00"
+      "asOf": "2026-12-09T05:45:55+09:00"
     },
     "SPXL": {
       "ticker": "SPXL",
       "market": "US",
       "currency": "USD",
       "name": "Direxion Daily S&P 500 Bull 3X ",
-      "price": 229.3,
-      "chg": 1.21,
+      "price": 229.93,
+      "chg": 1.48,
       "source": "yahoo",
-      "asOf": "2026-12-09T04:51:49+09:00"
+      "asOf": "2026-12-09T05:46:03+09:00"
     },
     "SOFR": {
       "ticker": "SOFR",
@@ -177,40 +177,40 @@
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 64175000.0,
-      "chg": -0.05,
+      "price": 64119000.0,
+      "chg": -0.14,
       "source": "upbit",
-      "asOf": "2026-12-09T04:51:39+09:00"
+      "asOf": "2026-12-09T05:46:03+09:00"
     },
     "KRW-ETH": {
       "ticker": "KRW-ETH",
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 1936000.0,
-      "chg": -1.02,
+      "price": 1935000.0,
+      "chg": -1.07,
       "source": "upbit",
-      "asOf": "2026-12-09T04:51:38+09:00"
+      "asOf": "2026-12-09T05:46:04+09:00"
     }
   },
   "indicators": {
     "vix": {
-      "value": 22.21,
+      "value": 21.63,
       "prev": 23.26,
-      "chg": -4.51,
+      "chg": -7.02,
       "zone": "주의",
       "level": "caution",
-      "asOf": "2026-12-09T04:36:31+09:00",
+      "asOf": "2026-12-09T05:30:46+09:00",
       "source": "Yahoo Finance ^VIX",
       "stale": false
     },
     "fearGreed": {
-      "score": 30.2,
+      "score": 30.6,
       "prev": 32.0,
       "rating": "fear",
       "label": "공포",
       "level": "fear",
-      "asOf": "2026-12-08T19:46:05+00:00",
+      "asOf": "2026-12-08T20:42:11+00:00",
       "source": "CNN Fear & Greed",
       "stale": false
     },
@@ -226,7 +226,7 @@
       "stale": false
     }
   },
-  "indicatorsAt": "2026-12-09T04:51:52+09:00",
+  "indicatorsAt": "2026-12-09T05:46:07+09:00",
   "indicatorFail": [],
   "fail": [],
   "counts": {
