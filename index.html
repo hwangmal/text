@@ -851,6 +851,16 @@ table.holdings tfoot td:first-child { color: var(--muted); }
 .lg-type.up { background: rgba(248, 113, 113, 0.14); color: var(--up); }
 .lg-type.down { background: rgba(96, 165, 250, 0.14); color: var(--down); }
 .lg-type.div { background: rgba(16, 185, 129, 0.14); color: #34d399; }
+.lg-type.cash { background: rgba(251, 191, 36, 0.14); color: #fbbf24; }
+.cash-sync {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  margin: 9px 0 0; font-size: 11px; color: var(--text-2); cursor: pointer;
+}
+.cash-sync input[type="checkbox"] {
+  width: 15px; height: 15px; flex: none; margin: 0; accent-color: #38bdf8; cursor: pointer;
+}
+.cash-sync span { font-weight: 600; }
+.cash-sync em { font-style: normal; font-size: 10.5px; color: var(--muted-2); }
 
 /* 월별 목록 */
 .month-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; max-height: 250px; overflow-y: auto; }
@@ -1309,6 +1319,13 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     if (h.market === 'JP') return '¥' + PD.num(h.qty).toLocaleString('ko-KR', { maximumFractionDigits: 0 });
     return PD.num(h.qty).toLocaleString('ko-KR', { maximumFractionDigits: 0 }) + '원';
   };
+  /** 통화 단위 금액 — 시장(US·JP·KR·CRYPTO) 기준 */
+  fmt.money = function (n, market) {
+    var v = PD.num(n);
+    if (market === 'US') return '$' + v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    if (market === 'JP') return '¥' + v.toLocaleString('ko-KR', { maximumFractionDigits: 0 });
+    return v.toLocaleString('ko-KR', { maximumFractionDigits: 0 }) + '원';
+  };
   fmt.time = function (ts) {
     if (!ts) return '—';
     var d = new Date(ts);
@@ -1370,6 +1387,41 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     var r = PD.rawRate(h.market, fx);
     if (h.kind === 'cash') return PD.num(h.qty) * r;
     return PD.num(h.qty) * PD.num(h.price) * r;
+  };
+
+  /* ------------------------------------------------------------ 현금 매칭
+     매매·배당 기록을 현금 항목에 자동 반영할 때 씁니다.
+     거래 통화(US→달러, JP→엔, KR·CRYPTO→원)가 같은 현금 항목 중에서
+     계좌가 같은 것 → 태그가 '현금'인 것 → 아무거나 순서로 고릅니다. */
+  PD.CASH_MARKET = { KR: 'KR', US: 'US', JP: 'JP', CRYPTO: 'KR' };
+  PD.cashMarketOf = function (market) { return PD.CASH_MARKET[market] || 'KR'; };
+  PD.cashLabel = function (market) {
+    var m = PD.cashMarketOf(market);
+    return m === 'US' ? '달러 현금' : m === 'JP' ? '엔화 현금' : '원화 현금';
+  };
+  PD.findCash = function (holdings, market, account) {
+    var cur = PD.cashMarketOf(market);
+    var list = (holdings || []).filter(function (h) { return h.kind === 'cash' && h.market === cur; });
+    if (!list.length) return null;
+    var i;
+    for (i = 0; i < list.length; i++) if (account && list[i].account === account) return list[i];
+    for (i = 0; i < list.length; i++) if (list[i].tag === '현금') return list[i];
+    return list[0];
+  };
+  /* 매칭되는 현금 항목이 없으면 만들어서 돌려줍니다(들어온 돈이 갈 곳이 필요할 때). */
+  PD.ensureCash = function (state, market, account) {
+    var found = PD.findCash(state.holdings, market, account);
+    if (found) return found;
+    var h = holding({
+      name: PD.cashLabel(market),
+      market: PD.cashMarketOf(market),
+      account: account || '현금',
+      tag: '현금',
+      kind: 'cash',
+      qty: 0
+    });
+    state.holdings.push(h);
+    return h;
   };
 
   PD.normalize = function (raw) {
@@ -3653,8 +3705,15 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     var isNew = !h;
     var d = h || { name: '', ticker: '', market: 'KR', account: accountsList()[0] || '기타', tag: '성장', kind: 'stock', qty: 0, avg: 0, price: 0, chg: 0, divYield: 0 };
     var accts = accountsList();
-    var trades = state.trades.filter(function (t) { return t.holdingId === d.id; }).slice(-6).reverse();
+    var moves = state.trades.filter(function (t) { return t.holdingId === d.id; });
+    var trades = moves.filter(function (t) { return t.type !== 'deposit' && t.type !== 'withdraw'; }).slice(-6).reverse();
+    var flows = moves.filter(function (t) { return t.type === 'deposit' || t.type === 'withdraw'; }).slice(-6).reverse();
     var divs = state.dividends.filter(function (x) { return x.holdingId === d.id; }).slice(-6).reverse();
+    var curCode = d.market === 'US' ? 'USD' : d.market === 'JP' ? 'JPY' : 'KRW';
+    var cashTarget = PD.findCash(state.holdings, d.market, d.account);
+    var cashHint = cashTarget
+      ? '매도 대금은 ' + cashTarget.name + '에 더하고, 매수 금액은 거기서 빼요'
+      : '매도 대금은 ' + PD.cashLabel(d.market) + ' 항목을 새로 만들어 넣어요(매수는 뺄 항목이 없어 건너뜀)';
 
     var body = '' +
       '<form id="holding-form" class="form" autocomplete="off" data-id="' + (h ? h.id : '') + '">' +
@@ -3683,7 +3742,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
         '<div class="preview" id="h-preview"></div>' +
       '</form>' +
       (isNew ? '' : '' +
-        '<div class="sub-section">' +
+        '<div class="sub-section stock-only">' +
           '<div class="sub-head"><h3>매수 · 매도 기록</h3><span>기록하면 수량·평단가가 다시 계산돼요</span></div>' +
           '<div class="inline-form">' +
             '<input type="date" id="t-date" value="' + PD.todayISO() + '" aria-label="거래일">' +
@@ -3692,17 +3751,32 @@ table.holdings tfoot td:first-child { color: var(--muted); }
             '<input type="number" id="t-price" step="any" min="0" placeholder="단가" aria-label="거래 단가">' +
             '<button type="button" class="btn btn-sm btn-primary" data-action="add-trade" data-id="' + d.id + '">기록 추가</button>' +
           '</div>' +
+          '<label class="cash-sync"><input type="checkbox" id="t-cash" checked><span>현금 자동 반영</span><em>' + PD.charts.esc(cashHint) + '</em></label>' +
           (trades.length ? '<ul class="log-list">' + trades.map(function (t) {
-            return '<li><span class="lg-type ' + (t.type === 'sell' ? 'down' : 'up') + '">' + (t.type === 'sell' ? '매도' : '매수') + '</span><span>' + PD.charts.esc(t.date) + '</span><span class="num">' + PD.fmt.qty(t.qty) + ' × ' + PD.fmt.int(t.price) + '</span></li>';
+            return '<li><span class="lg-type ' + (t.type === 'sell' ? 'down' : 'up') + '">' + (t.type === 'sell' ? '매도' : '매수') + '</span><span>' + PD.charts.esc(t.date) + '</span><span class="num">' + PD.fmt.qty(t.qty) + ' × ' + PD.fmt.money(t.price, d.market) + '</span></li>';
           }).join('') + '</ul>' : '<p class="sub-empty">아직 거래 기록이 없어요.</p>') +
         '</div>' +
-        '<div class="sub-section">' +
+        '<div class="sub-section cash-only">' +
+          '<div class="sub-head"><h3>입금 · 출금 기록</h3><span>지금 잔액에 바로 더하고 빼요</span></div>' +
+          '<div class="inline-form">' +
+            '<input type="date" id="c-date" value="' + PD.todayISO() + '" aria-label="입출금일">' +
+            '<select id="c-type" aria-label="입출금 종류"><option value="deposit">입금</option><option value="withdraw">출금</option></select>' +
+            '<input type="number" id="c-amount" step="any" min="0" placeholder="금액 (' + curCode + ')" aria-label="입출금 금액">' +
+            '<button type="button" class="btn btn-sm btn-primary" data-action="add-cashflow" data-id="' + d.id + '">기록 추가</button>' +
+          '</div>' +
+          '<p class="sub-empty">현재 잔액 ' + PD.fmt.cashQty(d) + ' · 위 수량 칸의 숫자가 곧 잔액이자 평가액이에요.</p>' +
+          (flows.length ? '<ul class="log-list">' + flows.map(function (t) {
+            return '<li><span class="lg-type ' + (t.type === 'withdraw' ? 'down' : 'cash') + '">' + (t.type === 'withdraw' ? '출금' : '입금') + '</span><span>' + PD.charts.esc(t.date) + '</span>' + (t.note ? '<span>' + PD.charts.esc(t.note) + '</span>' : '') + '<span class="num">' + (t.type === 'withdraw' ? '−' : '+') + PD.fmt.money(t.qty, d.market) + '</span></li>';
+          }).join('') + '</ul>' : '<p class="sub-empty">아직 입출금 기록이 없어요.</p>') +
+        '</div>' +
+        '<div class="sub-section stock-only">' +
           '<div class="sub-head"><h3>배당 기록</h3><span>해당 월 배당금에 더해져요</span></div>' +
           '<div class="inline-form">' +
             '<input type="date" id="d-date" value="' + PD.todayISO() + '" aria-label="배당일">' +
             '<input type="number" id="d-amount" step="any" min="0" placeholder="배당금 (원)" aria-label="배당금">' +
             '<button type="button" class="btn btn-sm btn-primary" data-action="add-dividend" data-id="' + d.id + '">기록 추가</button>' +
           '</div>' +
+          '<label class="cash-sync"><input type="checkbox" id="d-cash" checked><span>받은 배당을 현금에 더하기</span><em>' + PD.charts.esc((PD.findCash(state.holdings, 'KR', null) || { name: PD.cashLabel('KR') }).name) + '에 원화 금액으로 더해요</em></label>' +
           (divs.length ? '<ul class="log-list">' + divs.map(function (x) {
             return '<li><span class="lg-type div">배당</span><span>' + PD.charts.esc(x.date) + '</span><span class="num">' + PD.fmt.won(x.amount) + '</span></li>';
           }).join('') + '</ul>' : '<p class="sub-empty">아직 배당 기록이 없어요.</p>') +
@@ -3726,6 +3800,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     var kind = form.elements.kind.value;
     var market = form.elements.market.value;
     root.querySelectorAll('.stock-only').forEach(function (el) { el.style.display = kind === 'cash' ? 'none' : ''; });
+    root.querySelectorAll('.cash-only').forEach(function (el) { el.style.display = kind === 'cash' ? '' : 'none'; });
     var cur = market === 'US' ? 'USD' : market === 'JP' ? 'JPY' : 'KRW';
     var curEl = root.querySelector('[data-unit="currency"]');
     if (curEl) curEl.textContent = cur;
@@ -3880,6 +3955,13 @@ table.holdings tfoot td:first-child { color: var(--muted); }
         });
       }
     });
+  }
+
+  function saveTargets(root) {
+    var tf = root.querySelector('#target-form');
+    if (!tf) return;
+    PD.TAGS.forEach(function (tag) { state.targets[tag] = PD.num(tf.elements['t_' + tag].value); });
+    closeModal(); commit(); toast('목표 비율을 저장했어요.');
   }
 
   /* ----------------------------------------------------------- 시세 도우미 */
@@ -4224,6 +4306,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
         break;
       }
       case 'add-trade': addTrade(t.getAttribute('data-id')); break;
+      case 'add-cashflow': addCashFlow(t.getAttribute('data-id')); break;
       case 'add-dividend': addDividend(t.getAttribute('data-id')); break;
       case 'add-month': openMonths(); break;
       case 'edit-month': openMonths(t.getAttribute('data-ym')); break;
@@ -4245,12 +4328,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       case 'price-helper': openPriceHelper(); break;
       case 'apply-prices': applyPrices(root); break;
       case 'edit-targets': openTargets(); break;
-      case 'save-targets': {
-        var tf = root.querySelector('#target-form');
-        PD.TAGS.forEach(function (tag) { state.targets[tag] = PD.num(tf.elements['t_' + tag].value); });
-        closeModal(); commit(); toast('목표 비율을 저장했어요.');
-        break;
-      }
+      case 'save-targets': saveTargets(root); break;
       case 'export': exportJSON(); break;
       case 'import': fileInput.click(); break;
       case 'do-import': {
@@ -4353,6 +4431,20 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     if (t.id === 'holding-form') { /* noop */ }
   });
 
+  /* 폼 안에서 Enter 를 눌러도 페이지가 통째로 새로 열리지 않게 합니다(모달 저장으로 처리).
+     거래·배당·입출금 입력칸에서 누른 Enter 는 저장 대신 무시합니다. */
+  document.addEventListener('submit', function (ev) {
+    var f = ev.target;
+    if (!f || !f.closest || !f.closest('.modal')) return;
+    ev.preventDefault();
+    var root = f.closest('.modal');
+    var id = (document.activeElement && document.activeElement.id) || '';
+    if (/^[tdc]-/.test(id)) return;
+    if (f.id === 'holding-form') saveHolding(root);
+    else if (f.id === 'month-form') saveMonth(root);
+    else if (f.id === 'target-form') saveTargets(root);
+  });
+
   /* 키보드 */
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && modalRoot.innerHTML) closeModal();
@@ -4381,6 +4473,18 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   });
 
   /* ------------------------------------------------------- 거래/배당 반영 */
+  /* 현금 항목에 입금/출금을 반영합니다(자동 반영·직접 기록 공용). */
+  function moveCash(cash, type, amount, date, note) {
+    var delta = type === 'withdraw' ? -PD.num(amount) : PD.num(amount);
+    cash.qty = PD.round(PD.num(cash.qty) + delta, 8);
+    if (cash.qty === 0) cash.qty = 0;
+    state.trades.push({
+      id: PD.uid('c'), holdingId: cash.id, date: date || PD.todayISO(),
+      type: type, qty: PD.num(amount), price: 0, note: note || ''
+    });
+    return cash;
+  }
+
   function addTrade(id) {
     var h = state.holdings.filter(function (x) { return x.id === id; })[0];
     if (!h) return;
@@ -4389,6 +4493,9 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     var type = modal.querySelector('#t-type').value;
     var qty = PD.num(modal.querySelector('#t-qty').value);
     var price = PD.num(modal.querySelector('#t-price').value);
+    var cashBox = modal.querySelector('#t-cash');
+    var syncCash = cashBox ? !!cashBox.checked : true;
+    if (h.kind === 'cash') { toast('현금 항목은 입금 · 출금 기록으로 넣어 주세요.', 'warn'); return; }
     if (qty <= 0) { toast('수량을 넣어 주세요.', 'warn'); return; }
     if (type === 'buy') {
       var newQty = h.qty + qty;
@@ -4401,9 +4508,25 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       if (h.qty <= 0) h.qty = 0;
     }
     state.trades.push({ id: PD.uid('t'), holdingId: id, date: date, type: type, qty: qty, price: price });
+
+    /* 매도 대금은 현금으로 들어오고, 매수 금액은 현금에서 나갑니다.
+       (현금 자동 반영을 끄면 예전처럼 수량만 바뀝니다.) */
+    var msg = '';
+    var amount = PD.round(qty * price, 4);
+    if (syncCash && price > 0 && amount > 0) {
+      var cash = PD.findCash(state.holdings, h.market, h.account);
+      if (!cash && type === 'sell') cash = PD.ensureCash(state, h.market, '현금');
+      if (cash) {
+        moveCash(cash, type === 'sell' ? 'deposit' : 'withdraw', amount, date, h.name + (type === 'sell' ? ' 매도' : ' 매수'));
+        msg = ' · ' + cash.name + (type === 'sell' ? ' +' : ' −') + PD.fmt.money(amount, cash.market);
+        if (type === 'buy' && PD.num(cash.qty) < 0) msg += ' (잔액이 모자라 마이너스가 됐어요 — 입금 기록으로 채워 주세요)';
+      } else if (type === 'buy') {
+        msg = ' · ' + PD.cashLabel(h.market) + ' 항목이 없어 현금은 건너뛰었어요';
+      }
+    }
     commit();
     openHolding(id);
-    toast((type === 'buy' ? '매수' : '매도') + ' 기록을 반영했어요.');
+    toast((type === 'buy' ? '매수' : '매도') + ' 기록을 반영했어요' + msg + '.');
   }
 
   function addDividend(id) {
@@ -4412,6 +4535,8 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     var modal = modalRoot.querySelector('.modal');
     var date = modal.querySelector('#d-date').value || PD.todayISO();
     var amount = PD.num(modal.querySelector('#d-amount').value);
+    var cashBox = modal.querySelector('#d-cash');
+    var toCash = cashBox ? !!cashBox.checked : true;
     if (amount <= 0) { toast('배당금을 넣어 주세요.', 'warn'); return; }
     state.dividends.push({ id: PD.uid('d'), holdingId: id, date: date, amount: amount });
     var ym = date.slice(0, 7);
@@ -4422,9 +4547,34 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       state.monthly.sort(function (a, b) { return a.ym < b.ym ? -1 : 1; });
     }
     rec.dividend = PD.num(rec.dividend) + amount;
+    var msg = '';
+    if (toCash) {
+      var cash = PD.findCash(state.holdings, 'KR', null) || PD.ensureCash(state, 'KR', '현금');
+      moveCash(cash, 'deposit', amount, date, h.name + ' 배당');
+      msg = ' · ' + cash.name + ' +' + PD.fmt.money(amount, 'KR');
+    }
     commit();
     openHolding(id);
-    toast('배당 ' + PD.fmt.won(amount) + ' 기록했어요.');
+    toast('배당 ' + PD.fmt.won(amount) + ' 기록했어요' + msg + '.');
+  }
+
+  /* 현금 항목의 입금 · 출금 — 수량(잔액)이 바로 바뀝니다. */
+  function addCashFlow(id) {
+    var h = state.holdings.filter(function (x) { return x.id === id; })[0];
+    if (!h || h.kind !== 'cash') return;
+    var modal = modalRoot.querySelector('.modal');
+    var dateEl = modal.querySelector('#c-date');
+    var typeEl = modal.querySelector('#c-type');
+    var amountEl = modal.querySelector('#c-amount');
+    var date = (dateEl && dateEl.value) || PD.todayISO();
+    var type = (typeEl && typeEl.value) || 'deposit';
+    var amount = PD.num(amountEl && amountEl.value);
+    if (amount <= 0) { toast('금액을 넣어 주세요.', 'warn'); return; }
+    if (type === 'withdraw' && amount > PD.num(h.qty)) { toast('잔액보다 많게 출금할 수 없어요.', 'warn'); return; }
+    moveCash(h, type, amount, date, '');
+    commit();
+    openHolding(id);
+    toast((type === 'deposit' ? '입금 ' : '출금 ') + PD.fmt.money(amount, h.market) + ' 기록했어요.');
   }
 
   function deleteHolding(id) {
