@@ -5,9 +5,9 @@
   "eventhouse.kr",
   "wevity.com"
  ],
- "generatedAt": "2026-12-12T01:22:39+09:00",
- "date": "2026-12-12",
- "dateLabel": "12월 12일 (토)",
+ "generatedAt": "2026-12-13T00:50:45+09:00",
+ "date": "2026-12-13",
+ "dateLabel": "12월 13일 (일)",
  "criteria": "오늘 마감 · 네이버페이·올리브영은 금액 무관, 그 외 5만 원 이상",
  "contestCriteria": "마감 D-0~D-7 · 이행시·N행시·슬로건·네이밍 공모전",
  "stats": {
@@ -30,8 +30,8 @@
    "valueLabel": "20만 원",
    "period": "2026-12-04 ~ 2026-12-14",
    "deadline": "2026-12-14",
-   "dday": 2,
-   "ddayLabel": "D-2",
+   "dday": 1,
+   "ddayLabel": "D-1",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112718",
@@ -52,8 +52,8 @@
    "valueLabel": "100만 원",
    "period": "2026-11-18 ~ 2026-12-17",
    "deadline": "2026-12-17",
-   "dday": 5,
-   "ddayLabel": "D-5",
+   "dday": 4,
+   "ddayLabel": "D-4",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112443",
@@ -74,8 +74,8 @@
    "valueLabel": "50만 원",
    "period": "2026-12-04 ~ 2026-12-18",
    "deadline": "2026-12-18",
-   "dday": 6,
-   "ddayLabel": "D-6",
+   "dday": 5,
+   "ddayLabel": "D-5",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112654",
