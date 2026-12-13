@@ -5,40 +5,18 @@
   "eventhouse.kr",
   "wevity.com"
  ],
- "generatedAt": "2026-12-13T00:50:45+09:00",
- "date": "2026-12-13",
- "dateLabel": "12월 13일 (일)",
+ "generatedAt": "2026-12-14T00:53:54+09:00",
+ "date": "2026-12-14",
+ "dateLabel": "12월 14일 (월)",
  "criteria": "오늘 마감 · 네이버페이·올리브영은 금액 무관, 그 외 5만 원 이상",
  "contestCriteria": "마감 D-0~D-7 · 이행시·N행시·슬로건·네이밍 공모전",
  "stats": {
   "scanned": 0,
   "picked": 0,
-  "contests": 3
+  "contests": 2
  },
  "items": [],
  "contests": [
-  {
-   "id": "contest-112718",
-   "kind": "contest",
-   "title": "우리 동네 무명(無名) 공간 명칭 아이디어 공모",
-   "host": "가평군",
-   "category": "공모전",
-   "contestType": "네이밍",
-   "genre": "기획/아이디어",
-   "prize": "총 상금 1천만원이하 · 1등 20만원",
-   "value": 200000,
-   "valueLabel": "20만 원",
-   "period": "2026-12-04 ~ 2026-12-14",
-   "deadline": "2026-12-14",
-   "dday": 1,
-   "ddayLabel": "D-1",
-   "source": "위비티 wevity.com",
-   "links": {
-    "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112718",
-    "homepage": "https://www.gp.go.kr/",
-    "homepageLabel": "gp.go.kr"
-   }
-  },
   {
    "id": "contest-112443",
    "kind": "contest",
@@ -52,8 +30,8 @@
    "valueLabel": "100만 원",
    "period": "2026-11-18 ~ 2026-12-17",
    "deadline": "2026-12-17",
-   "dday": 4,
-   "ddayLabel": "D-4",
+   "dday": 3,
+   "ddayLabel": "D-3",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112443",
@@ -74,8 +52,8 @@
    "valueLabel": "50만 원",
    "period": "2026-12-04 ~ 2026-12-18",
    "deadline": "2026-12-18",
-   "dday": 5,
-   "ddayLabel": "D-5",
+   "dday": 4,
+   "ddayLabel": "D-4",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112654",
