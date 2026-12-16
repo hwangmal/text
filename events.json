@@ -5,40 +5,18 @@
   "eventhouse.kr",
   "wevity.com"
  ],
- "generatedAt": "2026-12-16T01:26:18+09:00",
- "date": "2026-12-16",
- "dateLabel": "12월 16일 (수)",
+ "generatedAt": "2026-12-17T00:29:46+09:00",
+ "date": "2026-12-17",
+ "dateLabel": "12월 17일 (목)",
  "criteria": "오늘 마감 · 네이버페이·올리브영은 금액 무관, 그 외 5만 원 이상",
  "contestCriteria": "마감 D-0~D-7 · 이행시·N행시·슬로건·네이밍 공모전",
  "stats": {
   "scanned": 0,
   "picked": 0,
-  "contests": 4
+  "contests": 3
  },
  "items": [],
  "contests": [
-  {
-   "id": "contest-112443",
-   "kind": "contest",
-   "title": "[(재)영월문화관광재단] 제60회 단종문화제 슬로건 공모전",
-   "host": "(재)영월문화관광재단 / (재)영월문화관광재단",
-   "category": "공모전",
-   "contestType": "슬로건",
-   "genre": "네이밍/슬로건",
-   "prize": "총 상금 1천만원이하 · 1등 100만원",
-   "value": 1000000,
-   "valueLabel": "100만 원",
-   "period": "2026-11-18 ~ 2026-12-17",
-   "deadline": "2026-12-17",
-   "dday": 1,
-   "ddayLabel": "D-1",
-   "source": "위비티 wevity.com",
-   "links": {
-    "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112443",
-    "homepage": "https://danjong.ywfestival.com/danjong",
-    "homepageLabel": "danjong.ywfestival.com"
-   }
-  },
   {
    "id": "contest-112654",
    "kind": "contest",
@@ -52,8 +30,8 @@
    "valueLabel": "50만 원",
    "period": "2026-12-04 ~ 2026-12-18",
    "deadline": "2026-12-18",
-   "dday": 2,
-   "ddayLabel": "D-2",
+   "dday": 1,
+   "ddayLabel": "D-1",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112654",
@@ -64,7 +42,7 @@
   {
    "id": "contest-112925",
    "kind": "contest",
-   "title": "양동시장 브랜드슬로건 공모전 신규",
+   "title": "양동시장 브랜드슬로건 공모전",
    "host": "(재)광주광역시경제진흥상생일자리재단 / 212디자인",
    "category": "공모전",
    "contestType": "슬로건",
@@ -74,8 +52,8 @@
    "valueLabel": "5만 원",
    "period": "2026-12-16 ~ 2026-12-21",
    "deadline": "2026-12-21",
-   "dday": 5,
-   "ddayLabel": "D-5",
+   "dday": 4,
+   "ddayLabel": "D-4",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112925",
@@ -96,8 +74,8 @@
    "valueLabel": "100만 원",
    "period": "2026-11-24 ~ 2026-12-23",
    "deadline": "2026-12-23",
-   "dday": 7,
-   "ddayLabel": "D-7",
+   "dday": 6,
+   "ddayLabel": "D-6",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112490",
