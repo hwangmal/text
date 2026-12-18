@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-18T12:20:23Z",
-  "generatedAtKst": "2026-12-18T21:20:23+09:00",
-  "atLabel": "12-18 21:20",
+  "generatedAt": "2026-12-18T13:24:11Z",
+  "generatedAtKst": "2026-12-18T22:24:11+09:00",
+  "atLabel": "12-18 22:24",
   "source": "github-actions",
   "fx": {
     "usdKrw": 1342.95,
     "jpy100Krw": 831.25,
     "usdJpy": 161.56,
     "source": "open.er-api.com",
-    "at": "2026-12-18T21:20:23+09:00"
+    "at": "2026-12-18T22:24:11+09:00"
   },
   "quotes": {
     "238720": {
@@ -177,40 +177,40 @@
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 60679000.0,
-      "chg": -0.15,
+      "price": 60065000.0,
+      "chg": -1.16,
       "source": "upbit",
-      "asOf": "2026-12-18T21:20:22+09:00"
+      "asOf": "2026-12-18T22:24:09+09:00"
     },
     "KRW-ETH": {
       "ticker": "KRW-ETH",
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 1963000.0,
-      "chg": 0.72,
+      "price": 1949000.0,
+      "chg": 0.0,
       "source": "upbit",
-      "asOf": "2026-12-18T21:20:19+09:00"
+      "asOf": "2026-12-18T22:24:09+09:00"
     }
   },
   "indicators": {
     "vix": {
-      "value": 20.71,
+      "value": 20.76,
       "prev": 20.38,
-      "chg": 1.62,
+      "chg": 1.86,
       "zone": "주의",
       "level": "caution",
-      "asOf": "2026-12-18T21:05:01+09:00",
+      "asOf": "2026-12-18T22:08:46+09:00",
       "source": "Yahoo Finance ^VIX",
       "stale": false
     },
     "fearGreed": {
-      "score": 31.2,
+      "score": 34.6,
       "prev": 32.0,
       "rating": "fear",
       "label": "공포",
       "level": "fear",
-      "asOf": "2026-12-18T12:00:16+00:00",
+      "asOf": "2026-12-18T13:05:20+00:00",
       "source": "CNN Fear & Greed",
       "stale": false
     },
@@ -226,7 +226,7 @@
       "stale": false
     }
   },
-  "indicatorsAt": "2026-12-18T21:20:23+09:00",
+  "indicatorsAt": "2026-12-18T22:24:11+09:00",
   "indicatorFail": [],
   "fail": [],
   "counts": {
