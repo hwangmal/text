@@ -34,10 +34,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: 저장소 체크아웃
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 파이썬 준비
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -659,4 +659,18 @@ jobs:
             exit 0
           fi
           git commit -m "chore(quotes): 시세 자동 갱신 $(date -u '+%Y-%m-%d %H:%M UTC')"
-          git push
+          # 일시적 네트워크 장애·원격 선행 커밋에 대비해 pull --rebase → push 를 최대 3회 재시도 (5초 → 10초 대기)
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push origin main; then
+              echo "푸시 성공 (시도 ${attempt}/3)"
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            if [ "${attempt}" -lt 3 ]; then
+              wait_sec=$(( attempt == 1 ? 5 : 10 ))
+              echo "푸시 실패 (시도 ${attempt}/3) — ${wait_sec}초 후 재시도"
+              sleep "${wait_sec}"
+            fi
+          done
+          echo "::error::quotes.json 푸시가 3회 모두 실패했습니다."
+          exit 1
