@@ -5,40 +5,18 @@
   "eventhouse.kr",
   "wevity.com"
  ],
- "generatedAt": "2026-12-20T00:21:45+09:00",
- "date": "2026-12-20",
- "dateLabel": "12월 20일 (일)",
+ "generatedAt": "2026-12-21T00:26:47+09:00",
+ "date": "2026-12-21",
+ "dateLabel": "12월 21일 (월)",
  "criteria": "오늘 마감 · 네이버페이·올리브영은 금액 무관, 그 외 5만 원 이상",
  "contestCriteria": "마감 D-0~D-7 · 이행시·N행시·슬로건·네이밍 공모전",
  "stats": {
   "scanned": 0,
   "picked": 0,
-  "contests": 2
+  "contests": 1
  },
  "items": [],
  "contests": [
-  {
-   "id": "contest-112925",
-   "kind": "contest",
-   "title": "양동시장 브랜드슬로건 공모전",
-   "host": "(재)광주광역시경제진흥상생일자리재단 / 212디자인",
-   "category": "공모전",
-   "contestType": "슬로건",
-   "genre": "네이밍/슬로건",
-   "prize": "최우수상(1...",
-   "value": null,
-   "valueLabel": "",
-   "period": "2026-12-16 ~ 2026-12-21",
-   "deadline": "2026-12-21",
-   "dday": 1,
-   "ddayLabel": "D-1",
-   "source": "위비티 wevity.com",
-   "links": {
-    "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112925",
-    "homepage": "https://moaform.com/q/7dfcsK",
-    "homepageLabel": "moaform.com"
-   }
-  },
   {
    "id": "contest-112490",
    "kind": "contest",
@@ -52,8 +30,8 @@
    "valueLabel": "100만 원",
    "period": "2026-11-24 ~ 2026-12-23",
    "deadline": "2026-12-23",
-   "dday": 3,
-   "ddayLabel": "D-3",
+   "dday": 2,
+   "ddayLabel": "D-2",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112490",
