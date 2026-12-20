@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-20T01:22:43Z",
-  "generatedAtKst": "2026-12-20T10:22:43+09:00",
-  "atLabel": "12-20 10:22",
+  "generatedAt": "2026-12-20T02:04:30Z",
+  "generatedAtKst": "2026-12-20T11:04:30+09:00",
+  "atLabel": "12-20 11:04",
   "source": "github-actions",
   "fx": {
     "usdKrw": 1342.84,
     "jpy100Krw": 830.39,
     "usdJpy": 161.71,
     "source": "open.er-api.com",
-    "at": "2026-12-20T10:22:43+09:00"
+    "at": "2026-12-20T11:04:30+09:00"
   },
   "quotes": {
     "238720": {
@@ -177,20 +177,20 @@
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 63750000.0,
-      "chg": -0.24,
+      "price": 63650000.0,
+      "chg": -0.4,
       "source": "upbit",
-      "asOf": "2026-12-20T10:22:43+09:00"
+      "asOf": "2026-12-20T11:04:29+09:00"
     },
     "KRW-ETH": {
       "ticker": "KRW-ETH",
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 2122000.0,
-      "chg": -0.05,
+      "price": 2115000.0,
+      "chg": -0.38,
       "source": "upbit",
-      "asOf": "2026-12-20T10:22:30+09:00"
+      "asOf": "2026-12-20T11:04:26+09:00"
     }
   },
   "indicators": {
@@ -226,7 +226,7 @@
       "stale": false
     }
   },
-  "indicatorsAt": "2026-12-20T10:22:43+09:00",
+  "indicatorsAt": "2026-12-20T11:04:30+09:00",
   "indicatorFail": [],
   "fail": [],
   "counts": {
