@@ -5,15 +5,15 @@
   "eventhouse.kr",
   "wevity.com"
  ],
- "generatedAt": "2026-12-21T00:26:47+09:00",
- "date": "2026-12-21",
- "dateLabel": "12월 21일 (월)",
+ "generatedAt": "2026-12-22T00:36:47+09:00",
+ "date": "2026-12-22",
+ "dateLabel": "12월 22일 (화)",
  "criteria": "오늘 마감 · 네이버페이·올리브영은 금액 무관, 그 외 5만 원 이상",
  "contestCriteria": "마감 D-0~D-7 · 이행시·N행시·슬로건·네이밍 공모전",
  "stats": {
   "scanned": 0,
   "picked": 0,
-  "contests": 1
+  "contests": 2
  },
  "items": [],
  "contests": [
@@ -30,13 +30,35 @@
    "valueLabel": "100만 원",
    "period": "2026-11-24 ~ 2026-12-23",
    "deadline": "2026-12-23",
-   "dday": 2,
-   "ddayLabel": "D-2",
+   "dday": 1,
+   "ddayLabel": "D-1",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112490",
     "homepage": "https://www.shinan.go.kr/home/www/openinfo/participation_07/participation_07_04/show/40385",
     "homepageLabel": "shinan.go.kr"
+   }
+  },
+  {
+   "id": "contest-112729",
+   "kind": "contest",
+   "title": "코로나 피해 소상공인 특별채무조정 프로그램 명칭 공모전",
+   "host": "캠코(한국자산관리공사)",
+   "category": "공모전",
+   "contestType": "네이밍",
+   "genre": "네이밍/슬로건",
+   "prize": "총 상금 1천만원이하 · 1등 200만원",
+   "value": 2000000,
+   "valueLabel": "200만 원",
+   "period": "2026-12-09 ~ 2026-12-29",
+   "deadline": "2026-12-29",
+   "dday": 7,
+   "ddayLabel": "D-7",
+   "source": "위비티 wevity.com",
+   "links": {
+    "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112729",
+    "homepage": "https://blog.naver.com/blogkamco/224509586374",
+    "homepageLabel": "네이버 블로그"
    }
   }
  ]
