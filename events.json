@@ -5,9 +5,9 @@
   "eventhouse.kr",
   "wevity.com"
  ],
- "generatedAt": "2026-12-22T00:36:47+09:00",
- "date": "2026-12-22",
- "dateLabel": "12월 22일 (화)",
+ "generatedAt": "2026-12-23T00:35:43+09:00",
+ "date": "2026-12-23",
+ "dateLabel": "12월 23일 (수)",
  "criteria": "오늘 마감 · 네이버페이·올리브영은 금액 무관, 그 외 5만 원 이상",
  "contestCriteria": "마감 D-0~D-7 · 이행시·N행시·슬로건·네이밍 공모전",
  "stats": {
@@ -17,28 +17,6 @@
  },
  "items": [],
  "contests": [
-  {
-   "id": "contest-112490",
-   "kind": "contest",
-   "title": "1004섬 분재정원 새 이름 공모전",
-   "host": "신안군",
-   "category": "공모전",
-   "contestType": "네이밍",
-   "genre": "네이밍/슬로건",
-   "prize": "총 상금 1천만원이하 · 1등 100만원",
-   "value": 1000000,
-   "valueLabel": "100만 원",
-   "period": "2026-11-24 ~ 2026-12-23",
-   "deadline": "2026-12-23",
-   "dday": 1,
-   "ddayLabel": "D-1",
-   "source": "위비티 wevity.com",
-   "links": {
-    "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112490",
-    "homepage": "https://www.shinan.go.kr/home/www/openinfo/participation_07/participation_07_04/show/40385",
-    "homepageLabel": "shinan.go.kr"
-   }
-  },
   {
    "id": "contest-112729",
    "kind": "contest",
@@ -52,13 +30,35 @@
    "valueLabel": "200만 원",
    "period": "2026-12-09 ~ 2026-12-29",
    "deadline": "2026-12-29",
-   "dday": 7,
-   "ddayLabel": "D-7",
+   "dday": 6,
+   "ddayLabel": "D-6",
    "source": "위비티 wevity.com",
    "links": {
     "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112729",
     "homepage": "https://blog.naver.com/blogkamco/224509586374",
     "homepageLabel": "네이버 블로그"
+   }
+  },
+  {
+   "id": "contest-112990",
+   "kind": "contest",
+   "title": "(가칭)소사도서관 명칭 공모",
+   "host": "부천시",
+   "category": "공모전",
+   "contestType": "네이밍",
+   "genre": "네이밍/슬로건",
+   "prize": "",
+   "value": null,
+   "valueLabel": "",
+   "period": "2026-12-17 ~ 2026-12-30",
+   "deadline": "2026-12-30",
+   "dday": 7,
+   "ddayLabel": "D-7",
+   "source": "위비티 wevity.com",
+   "links": {
+    "detail": "https://www.wevity.com/?c=find&s=1&gub=1&gbn=view&ix=112990",
+    "homepage": "https://www.bcl.go.kr/site/program/board/basicboard/view?boardtypeid=26&menuid=019005001001001&boardid=96984",
+    "homepageLabel": "bcl.go.kr"
    }
   }
  ]
