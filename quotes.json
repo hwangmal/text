@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-22T07:20:08Z",
-  "generatedAtKst": "2026-12-22T16:20:08+09:00",
-  "atLabel": "12-22 16:20",
+  "generatedAt": "2026-12-22T08:24:40Z",
+  "generatedAtKst": "2026-12-22T17:24:40+09:00",
+  "atLabel": "12-22 17:24",
   "source": "github-actions",
   "fx": {
     "usdKrw": 1333.08,
     "jpy100Krw": 824.48,
     "usdJpy": 161.69,
     "source": "open.er-api.com",
-    "at": "2026-12-22T16:20:08+09:00"
+    "at": "2026-12-22T17:24:40+09:00"
   },
   "quotes": {
     "238720": {
@@ -177,27 +177,27 @@
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 60927000.0,
-      "chg": -0.24,
+      "price": 61146000.0,
+      "chg": 0.12,
       "source": "upbit",
-      "asOf": "2026-12-22T16:20:06+09:00"
+      "asOf": "2026-12-22T17:24:36+09:00"
     },
     "KRW-ETH": {
       "ticker": "KRW-ETH",
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 1973000.0,
-      "chg": -2.13,
+      "price": 1976000.0,
+      "chg": -1.98,
       "source": "upbit",
-      "asOf": "2026-12-22T16:20:07+09:00"
+      "asOf": "2026-12-22T17:24:39+09:00"
     }
   },
   "indicators": {
     "vix": {
       "value": 17.0,
       "prev": 17.39,
-      "chg": -2.24,
+      "chg": 0.0,
       "zone": "보통",
       "level": "normal",
       "asOf": "2026-12-22T06:15:01+09:00",
@@ -226,7 +226,7 @@
       "stale": false
     }
   },
-  "indicatorsAt": "2026-12-22T16:20:08+09:00",
+  "indicatorsAt": "2026-12-22T17:24:40+09:00",
   "indicatorFail": [],
   "fail": [],
   "counts": {
