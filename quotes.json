@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-22T23:55:29Z",
-  "generatedAtKst": "2026-12-23T08:55:29+09:00",
-  "atLabel": "12-23 08:55",
+  "generatedAt": "2026-12-23T00:54:59Z",
+  "generatedAtKst": "2026-12-23T09:54:59+09:00",
+  "atLabel": "12-23 09:54",
   "source": "github-actions",
   "fx": {
-    "usdKrw": 1333.08,
-    "jpy100Krw": 824.48,
-    "usdJpy": 161.69,
+    "usdKrw": 1337.54,
+    "jpy100Krw": 827.47,
+    "usdJpy": 161.64,
     "source": "open.er-api.com",
-    "at": "2026-12-23T08:55:29+09:00"
+    "at": "2026-12-23T09:54:59+09:00"
   },
   "quotes": {
     "238720": {
@@ -17,120 +17,120 @@
       "market": "KR",
       "currency": "KRW",
       "name": "ACE 일본Nikkei225(H)",
-      "price": 44600.0,
-      "chg": -0.39,
+      "price": 44455.0,
+      "chg": -0.33,
       "source": "naver",
-      "asOf": "2026-12-23T08:55:21.816916+09:00",
-      "status": "PREOPEN"
+      "asOf": "2026-12-23T09:54:54.508716+09:00",
+      "status": "OPEN"
     },
     "266160": {
       "ticker": "266160",
       "market": "KR",
       "currency": "KRW",
       "name": "RISE 고배당",
-      "price": 25475.0,
-      "chg": -1.6,
+      "price": 26055.0,
+      "chg": 2.28,
       "source": "naver",
-      "asOf": "2026-12-23T08:55:22.417129+09:00",
-      "status": "PREOPEN"
+      "asOf": "2026-12-23T09:54:54.97911+09:00",
+      "status": "OPEN"
     },
     "278530": {
       "ticker": "278530",
       "market": "KR",
       "currency": "KRW",
       "name": "KODEX 200TR",
-      "price": 29130.0,
-      "chg": -2.53,
+      "price": 29765.0,
+      "chg": 2.18,
       "source": "naver",
-      "asOf": "2026-12-23T08:55:23.017199+09:00",
-      "status": "PREOPEN"
+      "asOf": "2026-12-23T09:54:55.454344+09:00",
+      "status": "OPEN"
     },
     "360750": {
       "ticker": "360750",
       "market": "KR",
       "currency": "KRW",
       "name": "TIGER 미국S&P500",
-      "price": 24400.0,
-      "chg": 0.7,
+      "price": 24305.0,
+      "chg": -0.39,
       "source": "naver",
-      "asOf": "2026-12-23T08:55:23.458031+09:00",
-      "status": "PREOPEN"
+      "asOf": "2026-12-23T09:54:55.934545+09:00",
+      "status": "OPEN"
     },
     "379810": {
       "ticker": "379810",
       "market": "KR",
       "currency": "KRW",
       "name": "KODEX 미국나스닥100",
-      "price": 24590.0,
-      "chg": -0.3,
+      "price": 24410.0,
+      "chg": -0.73,
       "source": "naver",
-      "asOf": "2026-12-23T08:55:24.054199+09:00",
-      "status": "PREOPEN"
+      "asOf": "2026-12-23T09:54:56.410012+09:00",
+      "status": "OPEN"
     },
     "438100": {
       "ticker": "438100",
       "market": "KR",
       "currency": "KRW",
       "name": "ACE 미국나스닥100미국채혼합50액티브",
-      "price": 14405.0,
-      "chg": 0.07,
+      "price": 14360.0,
+      "chg": -0.31,
       "source": "naver",
-      "asOf": "2026-12-23T08:55:24.661747+09:00",
-      "status": "PREOPEN"
+      "asOf": "2026-12-23T09:54:56.886232+09:00",
+      "status": "OPEN"
     },
     "449180": {
       "ticker": "449180",
       "market": "KR",
       "currency": "KRW",
       "name": "KODEX 미국S&P500(H)",
-      "price": 16335.0,
-      "chg": 0.21,
+      "price": 16295.0,
+      "chg": -0.24,
       "source": "naver",
-      "asOf": "2026-12-23T08:55:25.264143+09:00",
-      "status": "PREOPEN"
+      "asOf": "2026-12-23T09:54:57.366345+09:00",
+      "status": "OPEN"
     },
     "449190": {
       "ticker": "449190",
       "market": "KR",
       "currency": "KRW",
       "name": "KODEX 미국나스닥100(H)",
-      "price": 20785.0,
-      "chg": -0.86,
+      "price": 20655.0,
+      "chg": -0.63,
       "source": "naver",
-      "asOf": "2026-12-23T08:55:25.853551+09:00",
-      "status": "PREOPEN"
+      "asOf": "2026-12-23T09:54:57.866293+09:00",
+      "status": "OPEN"
     },
     "466940": {
       "ticker": "466940",
       "market": "KR",
       "currency": "KRW",
       "name": "TIGER 은행고배당플러스TOP10",
-      "price": 21960.0,
-      "chg": 0.07,
+      "price": 22440.0,
+      "chg": 2.19,
       "source": "naver",
-      "asOf": "2026-12-23T08:55:26.457216+09:00",
-      "status": "PREOPEN"
+      "asOf": "2026-12-23T09:54:58.348059+09:00",
+      "status": "OPEN"
     },
     "497880": {
       "ticker": "497880",
       "market": "KR",
       "currency": "KRW",
       "name": "SOL CD금리&머니마켓액티브",
-      "price": 50160.0,
-      "chg": 0.01,
+      "price": 50175.0,
+      "chg": 0.03,
       "source": "naver",
-      "asOf": "2026-12-23T08:55:27.052702+09:00",
-      "status": "PREOPEN"
+      "asOf": "2026-12-23T09:54:58.829386+09:00",
+      "status": "OPEN"
     },
     "2869.T": {
       "ticker": "2869.T",
       "market": "JP",
       "currency": "JPY",
       "name": "DAIWA ASSET MANAGEMENT IFREEETF",
-      "price": 2472.0,
-      "chg": -1.83,
+      "price": 2444.0,
+      "chg": -1.13,
       "source": "yahoo",
-      "asOf": "2026-12-22T15:30:00+09:00"
+      "asOf": "2026-12-23T09:38:48+09:00"
     },
     "TQQQ": {
       "ticker": "TQQQ",
@@ -177,20 +177,20 @@
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 64906000.0,
-      "chg": 6.27,
+      "price": 64100000.0,
+      "chg": -1.07,
       "source": "upbit",
-      "asOf": "2026-12-23T08:55:28+09:00"
+      "asOf": "2026-12-23T09:54:58+09:00"
     },
     "KRW-ETH": {
       "ticker": "KRW-ETH",
       "market": "CRYPTO",
       "currency": "KRW",
       "name": "",
-      "price": 2091000.0,
-      "chg": 3.72,
+      "price": 2062000.0,
+      "chg": -1.2,
       "source": "upbit",
-      "asOf": "2026-12-23T08:55:28+09:00"
+      "asOf": "2026-12-23T09:54:53+09:00"
     }
   },
   "indicators": {
@@ -210,7 +210,7 @@
       "rating": "fear",
       "label": "공포",
       "level": "fear",
-      "asOf": "2026-12-22T23:36:45+00:00",
+      "asOf": "2026-12-22T23:59:53+00:00",
       "source": "CNN Fear & Greed",
       "stale": false
     },
@@ -226,7 +226,7 @@
       "stale": false
     }
   },
-  "indicatorsAt": "2026-12-23T08:55:29+09:00",
+  "indicatorsAt": "2026-12-23T09:54:59+09:00",
   "indicatorFail": [],
   "fail": [],
   "counts": {
