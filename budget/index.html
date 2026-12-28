@@ -695,6 +695,82 @@
     font-weight: 600;
     min-width: 0;
   }
+  .loan-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+    border-top: 1px solid var(--hair);
+    width: 100%;
+    text-align: left;
+  }
+  .loan-row:first-child { border-top: none; }
+  .loan-row:active { opacity: 0.7; }
+  .loan-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .loan-sub {
+    font-size: 12px;
+    color: var(--quiet);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .loan-amt {
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .loan-amt .monthly {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .loan-amt .rem {
+    font-size: 11px;
+    color: var(--quiet);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .loan-calc-box {
+    margin-top: 8px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--fill);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .loan-calc-main {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .loan-calc-main strong {
+    font-size: 18px;
+    color: var(--ink);
+  }
+  .loan-calc-sub {
+    display: flex;
+    justify-content: space-between;
+    color: var(--quiet);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .salary-sub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--hair);
+    font-variant-numeric: tabular-nums;
+  }
+  .salary-sub-row .label { color: var(--quiet); }
+  .salary-sub-row .val { color: var(--ink); font-weight: 600; }
   .salary-total-box {
     margin-top: 10px;
     padding: 12px 14px;
@@ -1028,13 +1104,45 @@
               <input type="text" inputmode="numeric" class="input amount-input" id="salaryWifeInput" placeholder="0">
             </div>
           </div>
-          <div class="salary-total-box">
-            <span class="label">총 예산 (월급 합계)</span>
-            <span class="val" id="salaryTotalVal">0원</span>
+          <div class="salary-total-box" style="flex-direction:column;align-items:stretch;gap:0">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <span class="label">총 예산 (월급 합계)</span>
+              <span class="val" id="salaryTotalVal">0원</span>
+            </div>
+            <div class="salary-sub-row hidden" id="salaryLoanRow">
+              <span class="label">월 대출 상환액</span>
+              <span class="val" id="salaryLoanMonthly">0원</span>
+            </div>
+            <div class="salary-sub-row hidden" id="salaryAvailRow" style="border-top:none;margin-top:4px;padding-top:0">
+              <span class="label">대출 뺀 가용 예산</span>
+              <span class="val" id="salaryAvailVal">0원</span>
+            </div>
+            <div class="salary-sub-row hidden" id="salaryLoanRemRow">
+              <span class="label">총 잔여 대출</span>
+              <span class="val" id="salaryLoanRemVal" style="color:var(--red)">0원</span>
+            </div>
           </div>
           <p class="hint">두 사람 월급을 합쳐서 총 예산으로 잡고, 카테고리마다 몇 %인지 자동 계산해요. 내역에 별도 '수입'으로 적은 돈도 요약에 같이 더해져요.</p>
           <div style="margin-top:12px;display:flex;gap:8px">
             <button class="btn-primary" id="btnSaveIncome" style="flex:1">월급·총 예산 저장</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">대출 관리 · 상환 자동 계산</h2>
+              <div class="card-sub" id="loanSummarySub">잔여 대출 0원 · 월 0원</div>
+            </div>
+            <button class="btn-fill" id="btnAddLoan" style="height:36px;font-size:13px">추가</button>
+          </div>
+          <div id="loanList"></div>
+          <div style="margin-top:12px">
+            <button class="btn-primary" id="btnApplyLoansToBudget" style="width:100%">
+              <svg class="glyph" width="16" height="16"><use href="#glyph-check"></use></svg>
+              월 상환액을 '대출 상환' 예산에 반영
+            </button>
+            <p class="hint">대출 금액·연 금리·상환 방식(원리금균등/원금균등)·남은 기간을 넣으면 이번 달 갚을 금액과 총 잔여 대출이 총 예산 요약에도 자동으로 반영돼요.</p>
           </div>
         </div>
 
@@ -1204,6 +1312,61 @@
   </div>
 </div>
 
+<!-- Sheet: Add/Edit Loan -->
+<div class="backdrop" id="loanBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <h3 class="sheet-title" id="loanSheetTitle">대출 추가</h3>
+      <button class="icon-btn ghost" data-close="loanBackdrop" aria-label="닫기">
+        <svg class="glyph"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="field">
+      <label for="loanName">대출 이름</label>
+      <input type="text" class="input" id="loanName" placeholder="예: 아낌e-보금자리론, 투싼 할부">
+    </div>
+    <div class="field">
+      <label for="loanPrincipal">남은 대출 금액 (원)</label>
+      <input type="text" inputmode="numeric" class="input amount-input" id="loanPrincipal" placeholder="0">
+    </div>
+    <div class="input-row">
+      <div class="field">
+        <label for="loanRate">연 이자율 (%)</label>
+        <input type="text" inputmode="decimal" class="input" id="loanRate" placeholder="예: 3.95">
+      </div>
+      <div class="field">
+        <label for="loanMonths">남은 기간 (개월)</label>
+        <input type="number" inputmode="numeric" min="1" max="600" class="input" id="loanMonths" placeholder="예: 360">
+      </div>
+    </div>
+    <div class="field">
+      <label>상환 방식</label>
+      <div class="seg" id="loanMethodSeg">
+        <button type="button" data-val="annuity" class="active">원리금균등</button>
+        <button type="button" data-val="principal">원금균등</button>
+      </div>
+    </div>
+    <div class="loan-calc-box" id="loanCalcPreview">
+      <div class="loan-calc-main">
+        <span>이번 달 예상 상환액</span>
+        <strong id="loanCalcMonthly">0원</strong>
+      </div>
+      <div class="loan-calc-sub">
+        <span>원금 / 이자</span>
+        <span id="loanCalcSplit">0원 / 0원</span>
+      </div>
+      <div class="loan-calc-sub">
+        <span>총 예상 남은 이자</span>
+        <span id="loanCalcTotalInt">0원</span>
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-danger hidden" id="btnDeleteLoan">삭제</button>
+      <button class="btn-primary" id="btnSaveLoan">저장</button>
+    </div>
+  </div>
+</div>
+
 <!-- Sheet: Add/Edit Fixed Template -->
 <div class="backdrop" id="fixedBackdrop">
   <div class="sheet" role="dialog" aria-modal="true">
@@ -1319,6 +1482,7 @@
   const KEY_INCOME_PREFIX = 'mb:income:';
   const KEY_SALARY_ME_PREFIX = 'mb:salary-me:';
   const KEY_SALARY_WIFE_PREFIX = 'mb:salary-wife:';
+  const KEY_LOAN_PREFIX = 'mb:loan:';
   const KEY_FIXED_PREFIX = 'mb:fixed:';
   const KEY_CAT_PREFIX = 'mb:cat:';
   const KEY_CAT_HIDE_PREFIX = 'mb:cat-hide:';
@@ -1399,6 +1563,8 @@
   let filterCat = 'all';
   let editingTxId = null;
   let editingCatId = null;
+  let editingLoanId = null;
+  let loanFormMethod = 'annuity';
   let editingFxId = null;
   let txFormType = 'expense';
   let txFormCat = 'food';
@@ -1545,11 +1711,188 @@
       $('budgetTotalPreview').textContent = `합계 ${fmtWon(sum)} · 위에서 월급을 넣어 보세요`;
     }
   }
+  function listLoans() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(KEY_LOAN_PREFIX)) {
+        const obj = readJson(k);
+        if (obj && obj.id && obj.name) out.push(obj);
+      }
+    }
+    return out.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  }
+  function calcLoanMonthly(principal, annualRate, months, method) {
+    const P = Math.max(0, Number(principal) || 0);
+    const n = Math.max(0, Math.round(Number(months) || 0));
+    const r = Math.max(0, Number(annualRate) || 0) / 100 / 12;
+    if (P <= 0 || n <= 0) return { monthly: 0, prinPart: 0, intPart: 0, totalInterest: 0 };
+    if (method === 'principal') {
+      const prinPart = Math.round(P / n);
+      const intPart = Math.round(P * r);
+      const monthly = prinPart + intPart;
+      const totalInterest = Math.round(P * r * (n + 1) / 2);
+      return { monthly, prinPart, intPart, totalInterest };
+    }
+    // 원리금균등 (annuity)
+    if (r === 0) {
+      const monthly = Math.round(P / n);
+      return { monthly, prinPart: monthly, intPart: 0, totalInterest: 0 };
+    }
+    const factor = Math.pow(1 + r, n);
+    const monthly = Math.round(P * (r * factor) / (factor - 1));
+    const intPart = Math.round(P * r);
+    const prinPart = Math.max(0, monthly - intPart);
+    const totalInterest = Math.max(0, monthly * n - P);
+    return { monthly, prinPart, intPart, totalInterest };
+  }
+  function monthDiff(fromYm, toYm) {
+    const [fy, fm] = String(fromYm || '').split('-').map(Number);
+    const [ty, tm] = String(toYm || '').split('-').map(Number);
+    if (!fy || !fm || !ty || !tm) return 0;
+    return (ty - fy) * 12 + (tm - fm);
+  }
+  function getLoanStateAtMonth(loan, ym) {
+    const P0 = Math.max(0, Number(loan.principal) || 0);
+    const n0 = Math.max(0, Math.round(Number(loan.months) || 0));
+    const rate = Math.max(0, Number(loan.rate) || 0);
+    const r = rate / 100 / 12;
+    const method = loan.method === 'principal' ? 'principal' : 'annuity';
+    const elapsed = Math.max(0, monthDiff(loan.startMonth || ym, ym));
+
+    if (P0 <= 0 || n0 <= 0) {
+      return { remPrincipal: 0, remMonths: 0, monthly: 0, prinPart: 0, intPart: 0, totalInterest: 0, elapsed, paidOff: true };
+    }
+    if (elapsed >= n0) {
+      return { remPrincipal: 0, remMonths: 0, monthly: 0, prinPart: 0, intPart: 0, totalInterest: 0, elapsed, paidOff: true };
+    }
+
+    let remP = P0;
+    const remN = n0 - elapsed;
+    if (method === 'principal') {
+      const fixedPrin = P0 / n0;
+      remP = Math.max(0, Math.round(P0 - fixedPrin * elapsed));
+      const c = calcLoanMonthly(remP, rate, remN, 'principal');
+      return { remPrincipal: remP, remMonths: remN, ...c, elapsed, paidOff: remP <= 0 };
+    }
+
+    // 원리금균등: elapsed개월만큼 월별로 원금 차감 시뮬레이션
+    const baseMonthly = r === 0 ? (P0 / n0) : (P0 * (r * Math.pow(1 + r, n0)) / (Math.pow(1 + r, n0) - 1));
+    for (let i = 0; i < elapsed; i++) {
+      const interest = remP * r;
+      const principalPaid = Math.min(remP, Math.max(0, baseMonthly - interest));
+      remP -= principalPaid;
+      if (remP <= 0.5) { remP = 0; break; }
+    }
+    remP = Math.max(0, Math.round(remP));
+    if (remP <= 0) {
+      return { remPrincipal: 0, remMonths: 0, monthly: 0, prinPart: 0, intPart: 0, totalInterest: 0, elapsed, paidOff: true };
+    }
+    const c = calcLoanMonthly(remP, rate, remN, 'annuity');
+    return { remPrincipal: remP, remMonths: remN, ...c, elapsed, paidOff: false };
+  }
+  function getLoanTotals(ym) {
+    const targetYm = ym || viewMonth;
+    const loans = listLoans();
+    let totalPrincipal = 0;
+    let totalMonthly = 0;
+    for (const l of loans) {
+      const st = getLoanStateAtMonth(l, targetYm);
+      totalPrincipal += st.remPrincipal;
+      totalMonthly += st.monthly;
+    }
+    return { count: loans.length, totalPrincipal, totalMonthly, loans };
+  }
+  function updateSalaryLoanBox(totalSalary) {
+    const lt = getLoanTotals();
+    const hasLoans = lt.count > 0 && (lt.totalPrincipal > 0 || lt.totalMonthly > 0);
+    $('salaryLoanRow').classList.toggle('hidden', !hasLoans);
+    $('salaryAvailRow').classList.toggle('hidden', !hasLoans || totalSalary <= 0);
+    $('salaryLoanRemRow').classList.toggle('hidden', !hasLoans);
+    if (hasLoans) {
+      const pct = totalSalary > 0 ? ` (${fmtPctText(lt.totalMonthly, totalSalary)})` : '';
+      $('salaryLoanMonthly').textContent = `${fmtWon(lt.totalMonthly)}${pct}`;
+      const avail = totalSalary - lt.totalMonthly;
+      $('salaryAvailVal').textContent = fmtWon(avail);
+      $('salaryAvailVal').style.color = avail < 0 ? 'var(--red)' : 'var(--ink)';
+      $('salaryLoanRemVal').textContent = fmtWon(lt.totalPrincipal);
+    }
+  }
+  function renderLoanList() {
+    const lt = getLoanTotals();
+    $('loanSummarySub').textContent = lt.count > 0
+      ? `잔여 대출 ${fmtWon(lt.totalPrincipal)} · 월 ${fmtWon(lt.totalMonthly)}`
+      : '등록된 대출이 없어요';
+    if (lt.count === 0) {
+      $('loanList').innerHTML = `<div class="empty" style="padding:14px 8px"><b>추가</b> 버튼으로 대출을 넣으면<br>월 상환액과 잔여 대출 합계가 자동 계산돼요.</div>`;
+      return;
+    }
+    $('loanList').innerHTML = lt.loans.map(l => {
+      const st = getLoanStateAtMonth(l, viewMonth);
+      const methodLabel = l.method === 'principal' ? '원금균등' : '원리금균등';
+      const yrs = st.remMonths >= 12 ? ` (${(st.remMonths / 12).toFixed(st.remMonths % 12 === 0 ? 0 : 1)}년)` : '';
+      const subText = st.paidOff
+        ? `${methodLabel} · 상환 완료`
+        : `${methodLabel} · 연 ${Number(l.rate || 0)}% · ${st.remMonths}개월 남음${yrs}`;
+      const monthlyText = st.paidOff ? '완납 🎉' : `월 ${fmtWon(st.monthly)}`;
+      const remText = st.elapsed > 0 && !st.paidOff
+        ? `잔여 ${fmtWon(st.remPrincipal)} (${st.elapsed}개월 차감)`
+        : `잔여 ${fmtWon(st.remPrincipal)}`;
+      return `
+        <button type="button" class="loan-row" data-loan-edit="${escHtml(l.id)}">
+          <div style="min-width:0">
+            <div class="loan-name">${escHtml(l.name)}</div>
+            <div class="loan-sub">${subText}</div>
+          </div>
+          <div class="loan-amt">
+            <div class="monthly">${monthlyText}</div>
+            <div class="rem">${remText}</div>
+          </div>
+        </button>
+      `;
+    }).join('');
+  }
+  function updateLoanPreview() {
+    const P = parseAmt($('loanPrincipal').value);
+    const rate = parseFloat(String($('loanRate').value || '').replace(/[^0-9.]/g, '')) || 0;
+    const months = parseInt($('loanMonths').value, 10) || 0;
+    const c = calcLoanMonthly(P, rate, months, loanFormMethod);
+    $('loanCalcMonthly').textContent = fmtWon(c.monthly);
+    $('loanCalcSplit').textContent = `${fmtWon(c.prinPart)} / ${fmtWon(c.intPart)}`;
+    $('loanCalcTotalInt').textContent = fmtWon(c.totalInterest);
+  }
+  function openLoanSheet(loan) {
+    if (loan) {
+      editingLoanId = loan.id;
+      loanFormMethod = loan.method === 'principal' ? 'principal' : 'annuity';
+      $('loanSheetTitle').textContent = '대출 수정';
+      $('loanName').value = loan.name || '';
+      $('loanPrincipal').value = fmtNum(loan.principal);
+      $('loanRate').value = loan.rate != null ? String(loan.rate) : '';
+      $('loanMonths').value = loan.months || '';
+      $('btnDeleteLoan').classList.remove('hidden');
+    } else {
+      editingLoanId = null;
+      loanFormMethod = 'annuity';
+      $('loanSheetTitle').textContent = '대출 추가';
+      $('loanName').value = '';
+      $('loanPrincipal').value = '';
+      $('loanRate').value = '';
+      $('loanMonths').value = '';
+      $('btnDeleteLoan').classList.add('hidden');
+    }
+    document.querySelectorAll('#loanMethodSeg button').forEach(b => {
+      b.classList.toggle('active', b.dataset.val === loanFormMethod);
+    });
+    updateLoanPreview();
+    openSheet('loanBackdrop');
+  }
   function updateSalaryPreview() {
     const me = parseAmt($('salaryMeInput').value);
     const wife = parseAmt($('salaryWifeInput').value);
     const total = me + wife;
     $('salaryTotalVal').textContent = fmtWon(total);
+    updateSalaryLoanBox(total);
     let sum = 0;
     document.querySelectorAll('.budget-input').forEach(inp => {
       const amt = parseAmt(inp.value);
@@ -1680,6 +2023,8 @@
     $('salaryMeInput').value = fmtNum(sal.me || (sal.wife === 0 && baseIncome > 0 ? baseIncome : 0));
     $('salaryWifeInput').value = fmtNum(sal.wife);
     $('salaryTotalVal').textContent = fmtWon(baseIncome);
+    updateSalaryLoanBox(baseIncome);
+    renderLoanList();
     renderBudgetEditor(cats);
     renderFixedList(cats);
     updateCsvLink(txs, cats);
@@ -2046,6 +2391,78 @@
   bindMoneyInput($('fxAmount'));
   bindMoneyInput($('salaryMeInput'));
   bindMoneyInput($('salaryWifeInput'));
+  bindMoneyInput($('loanPrincipal'));
+
+  // Loan calculator listeners
+  $('loanPrincipal').addEventListener('input', updateLoanPreview);
+  $('loanRate').addEventListener('input', updateLoanPreview);
+  $('loanMonths').addEventListener('input', updateLoanPreview);
+  $('loanMethodSeg').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-val]');
+    if (!btn) return;
+    loanFormMethod = btn.dataset.val;
+    document.querySelectorAll('#loanMethodSeg button').forEach(b => {
+      b.classList.toggle('active', b.dataset.val === loanFormMethod);
+    });
+    updateLoanPreview();
+  });
+  $('btnAddLoan').addEventListener('click', () => openLoanSheet(null));
+  $('loanList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-loan-edit]');
+    if (!btn) return;
+    const obj = readJson(KEY_LOAN_PREFIX + btn.dataset.loanEdit);
+    if (obj) openLoanSheet(obj);
+  });
+  $('btnSaveLoan').addEventListener('click', () => {
+    const name = ($('loanName').value || '').trim();
+    const principal = parseAmt($('loanPrincipal').value);
+    const rate = parseFloat(String($('loanRate').value || '').replace(/[^0-9.]/g, '')) || 0;
+    const months = parseInt($('loanMonths').value, 10) || 0;
+    if (!name || principal <= 0 || months <= 0) {
+      showToast('대출 이름·금액·남은 기간을 넣어 주세요');
+      return;
+    }
+    const id = editingLoanId || uid('ln');
+    const prevObj = editingLoanId ? readJson(KEY_LOAN_PREFIX + editingLoanId) : null;
+    const startMonth = (prevObj && prevObj.startMonth) ? prevObj.startMonth : viewMonth;
+    const obj = { id, name, principal, rate, months, method: loanFormMethod, startMonth, createdAt: prevObj?.createdAt || Date.now() };
+    localStorage.setItem(KEY_LOAN_PREFIX + id, JSON.stringify(obj));
+    closeSheet('loanBackdrop');
+    render();
+    showToast(`'${name}' 저장했어요`);
+  });
+  $('btnDeleteLoan').addEventListener('click', () => {
+    if (!editingLoanId) return;
+    localStorage.removeItem(KEY_LOAN_PREFIX + editingLoanId);
+    closeSheet('loanBackdrop');
+    render();
+    showToast('대출을 삭제했어요');
+  });
+  $('btnApplyLoansToBudget').addEventListener('click', () => {
+    const lt = getLoanTotals();
+    if (lt.count === 0) {
+      showToast('먼저 대출을 추가해 주세요');
+      return;
+    }
+    const catId = 'loan';
+    const existing = getCategories().find(c => c.id === catId || c.name.includes('대출'));
+    const targetId = existing ? existing.id : catId;
+    if (!existing) {
+      localStorage.removeItem(KEY_CAT_HIDE_PREFIX + targetId);
+      localStorage.setItem(KEY_CAT_PREFIX + targetId, JSON.stringify({
+        id: targetId,
+        name: '대출 상환',
+        emoji: '🏦',
+        useEmoji: true,
+        defaultBudget: lt.totalMonthly,
+        order: 2
+      }));
+    }
+    localStorage.setItem(`${KEY_BUDGET_PREFIX}${viewMonth}:${targetId}`, String(lt.totalMonthly));
+    localStorage.setItem(`${KEY_DEFAULT_BUDGET_PREFIX}${targetId}`, String(lt.totalMonthly));
+    render();
+    showToast(`'${existing ? existing.name : '대출 상환'}' 예산에 월 ${fmtWon(lt.totalMonthly)} 반영했어요`);
+  });
 
   // Live % preview on salary / single budget inputs
   $('salaryMeInput').addEventListener('input', updateSalaryPreview);
