@@ -688,8 +688,30 @@
     font-weight: 600;
     min-width: 0;
   }
+  .budget-move-col {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .budget-move-btn {
+    width: 28px;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--fill);
+    color: var(--quiet);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    line-height: 1;
+  }
+  .budget-move-btn:disabled {
+    opacity: 0.28;
+    cursor: default;
+  }
   .budget-edit-row .input {
-    width: 132px;
+    width: 118px;
     height: 42px;
     text-align: right;
     font-weight: 600;
@@ -1228,12 +1250,15 @@
   const KEY_FIXED_PREFIX = 'mb:fixed:';
   const KEY_CAT_PREFIX = 'mb:cat:';
   const KEY_CAT_HIDE_PREFIX = 'mb:cat-hide:';
+  const KEY_CAT_ORDER_PREFIX = 'mb:cat-order:';
 
   function getCategories() {
     const map = new Map();
     for (const c of DEFAULT_CATEGORIES) {
       if (localStorage.getItem(KEY_CAT_HIDE_PREFIX + c.id) === '1') continue;
-      map.set(c.id, { ...c });
+      const ordRaw = localStorage.getItem(KEY_CAT_ORDER_PREFIX + c.id);
+      const ord = ordRaw !== null && ordRaw !== '' ? Number(ordRaw) : c.order;
+      map.set(c.id, { ...c, order: Number.isFinite(ord) ? ord : c.order });
     }
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -1241,19 +1266,35 @@
         const obj = readJson(k);
         if (obj && obj.id && obj.name && localStorage.getItem(KEY_CAT_HIDE_PREFIX + obj.id) !== '1') {
           const prev = map.get(obj.id) || {};
+          const ordRaw = localStorage.getItem(KEY_CAT_ORDER_PREFIX + obj.id);
+          const baseOrd = typeof obj.order === 'number' ? obj.order : (prev.order || 100);
+          const ord = ordRaw !== null && ordRaw !== '' ? Number(ordRaw) : baseOrd;
           map.set(obj.id, {
             id: obj.id,
             name: obj.name,
             pic: obj.useEmoji ? null : (obj.pic !== undefined ? obj.pic : (prev.pic || null)),
             emoji: obj.emoji || prev.emoji || suggestEmoji(obj.name),
             defaultBudget: typeof obj.defaultBudget === 'number' ? obj.defaultBudget : (prev.defaultBudget || 0),
-            order: typeof obj.order === 'number' ? obj.order : (prev.order || 100),
+            order: Number.isFinite(ord) ? ord : baseOrd,
             isCustom: !DEFAULT_CATEGORIES.some(d => d.id === obj.id)
           });
         }
       }
     }
     return Array.from(map.values()).sort((a, b) => (a.order || 100) - (b.order || 100));
+  }
+  function moveCategory(catId, dir) {
+    const cats = getCategories();
+    const idx = cats.findIndex(c => c.id === catId);
+    const targetIdx = idx + dir;
+    if (idx < 0 || targetIdx < 0 || targetIdx >= cats.length) return;
+    const tmp = cats[idx];
+    cats[idx] = cats[targetIdx];
+    cats[targetIdx] = tmp;
+    cats.forEach((c, i) => {
+      localStorage.setItem(KEY_CAT_ORDER_PREFIX + c.id, String(i + 1));
+    });
+    render();
   }
   function findCatById(catId, cats) {
     const list = cats || getCategories();
@@ -1607,11 +1648,15 @@
       $('budgetTotalPreview').textContent = '합계 0원';
       return;
     }
-    $('budgetEditorList').innerHTML = listCats.map(c => {
+    $('budgetEditorList').innerHTML = listCats.map((c, idx) => {
       const val = getCatBudget(viewMonth, c.id);
       sum += val;
       return `
         <div class="budget-edit-row">
+          <div class="budget-move-col">
+            <button type="button" class="budget-move-btn" data-cat-move="${escHtml(c.id)}" data-dir="-1" aria-label="위로 이동" ${idx === 0 ? 'disabled' : ''}>▲</button>
+            <button type="button" class="budget-move-btn" data-cat-move="${escHtml(c.id)}" data-dir="1" aria-label="아래로 이동" ${idx === listCats.length - 1 ? 'disabled' : ''}>▼</button>
+          </div>
           ${catIconHtml(c, 28)}
           <div class="name">${escHtml(c.name)}</div>
           <input type="text" inputmode="numeric" class="input budget-input" data-budget-cat="${escHtml(c.id)}" value="${fmtNum(val)}" placeholder="0">
@@ -1920,6 +1965,11 @@
     const catEdit = e.target.closest('[data-cat-edit]');
     if (catEdit) {
       openCatBudgetSheet(catEdit.dataset.catEdit);
+      return;
+    }
+    const catMove = e.target.closest('[data-cat-move]');
+    if (catMove) {
+      moveCategory(catMove.dataset.catMove, parseInt(catMove.dataset.dir, 10));
       return;
     }
     const catDel = e.target.closest('[data-cat-del]');
