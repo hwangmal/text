@@ -1514,11 +1514,14 @@
       const ord = ordRaw !== null && ordRaw !== '' ? Number(ordRaw) : c.order;
       map.set(c.id, { ...c, order: Number.isFinite(ord) ? ord : c.order });
     }
+    const loans = listLoans();
+    const hasLoans = loans.length > 0;
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (k && k.startsWith(KEY_CAT_PREFIX)) {
         const obj = readJson(k);
         if (obj && obj.id && obj.name && localStorage.getItem(KEY_CAT_HIDE_PREFIX + obj.id) !== '1') {
+          if (hasLoans && obj.id === 'loan') continue;
           const prev = map.get(obj.id) || {};
           const ordRaw = localStorage.getItem(KEY_CAT_ORDER_PREFIX + obj.id);
           const baseOrd = typeof obj.order === 'number' ? obj.order : (prev.order || 100);
@@ -1534,6 +1537,25 @@
           });
         }
       }
+    }
+    if (hasLoans) {
+      loans.forEach((l, i) => {
+        const cid = `loan-${l.id}`;
+        if (localStorage.getItem(KEY_CAT_HIDE_PREFIX + cid) === '1') return;
+        const st = getLoanStateAtMonth(l, viewMonth);
+        const ordRaw = localStorage.getItem(KEY_CAT_ORDER_PREFIX + cid);
+        const prev = map.get(cid);
+        const ord = ordRaw !== null && ordRaw !== '' ? Number(ordRaw) : (prev ? prev.order : (2 + i));
+        map.set(cid, {
+          id: cid,
+          name: l.name,
+          pic: null,
+          emoji: (prev && prev.emoji) || '🏦',
+          defaultBudget: st.monthly,
+          order: Number.isFinite(ord) ? ord : (2 + i),
+          isCustom: true
+        });
+      });
     }
     return Array.from(map.values()).sort((a, b) => (a.order || 100) - (b.order || 100));
   }
