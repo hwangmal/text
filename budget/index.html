@@ -1281,7 +1281,14 @@
       <div class="emoji-strip" id="ncEmojiStrip"></div>
     </div>
     <div class="field">
-      <label for="ncAmount">한 달 예산 (원)</label>
+      <label>주기</label>
+      <div class="type-toggle" style="margin-bottom:0">
+        <button type="button" class="active" data-nc-cycle="monthly">월간</button>
+        <button type="button" data-nc-cycle="yearly">연간 (÷12)</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="ncAmount" id="ncAmountLabel">한 달 예산 (원)</label>
       <input type="text" inputmode="numeric" class="input amount-input" id="ncAmount" placeholder="0">
       <div class="hint" id="ncPctHint"></div>
     </div>
@@ -1309,7 +1316,14 @@
       </div>
     </div>
     <div class="field">
-      <label for="cbAmount">이 달 예산 (원)</label>
+      <label>주기</label>
+      <div class="type-toggle" style="margin-bottom:0">
+        <button type="button" class="active" data-cb-cycle="monthly">월간</button>
+        <button type="button" data-cb-cycle="yearly">연간 (÷12)</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="cbAmount" id="cbAmountLabel">이 달 예산 (원)</label>
       <input type="text" inputmode="numeric" class="input amount-input" id="cbAmount" placeholder="0">
       <div class="hint" id="cbPctHint"></div>
     </div>
@@ -1505,6 +1519,14 @@
   const KEY_CAT_PREFIX = 'mb:cat:';
   const KEY_CAT_HIDE_PREFIX = 'mb:cat-hide:';
   const KEY_CAT_ORDER_PREFIX = 'mb:cat-order:';
+  const KEY_CAT_YEARLY_PREFIX = 'mb:cat-yearly:';
+  let ncCycle = 'monthly';
+  let cbCycle = 'monthly';
+  function getCatYearly(catId) {
+    const raw = localStorage.getItem(KEY_CAT_YEARLY_PREFIX + catId);
+    const n = parseInt(raw, 10);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
 
   function getCategories() {
     const map = new Map();
@@ -2051,6 +2073,11 @@
               ? `<div class="budget-edit-pct" style="margin-top:2px">상환 완료 🎉</div>`
               : `<div class="budget-edit-pct" style="margin-top:2px">잔여 ${fmtWon(st.remPrincipal)} · ${st.remMonths}개월 남음</div>`;
           }
+        } else {
+          const yAmt = getCatYearly(c.id);
+          if (yAmt > 0) {
+            loanSubHtml = `<div class="budget-edit-pct" style="margin-top:2px">연 ${fmtWon(yAmt)} ÷ 12</div>`;
+          }
         }
         return `
           <button type="button" class="cat-row" data-cat-edit="${escHtml(c.id)}">
@@ -2336,14 +2363,49 @@
       `<button type="button" class="emoji-pick ${ncEmoji === em ? 'active' : ''}" data-nc-emoji="${em}">${em}</button>`
     ).join('');
   }
+  function updateNcAmountHint() {
+    const rawAmt = parseAmt($('ncAmount').value);
+    const monthly = ncCycle === 'yearly' ? Math.round(rawAmt / 12) : rawAmt;
+    const base = getBaseIncome(viewMonth);
+    const parts = [];
+    if (ncCycle === 'yearly' && rawAmt > 0) parts.push(`한 달 ${fmtWon(monthly)} (연 ${fmtWon(rawAmt)} ÷ 12)`);
+    if (base > 0) parts.push(`총 예산(${fmtWon(base)})의 ${fmtPctText(monthly, base)}`);
+    $('ncPctHint').textContent = parts.join(' · ');
+  }
+  function syncNcCycleUI() {
+    document.querySelectorAll('[data-nc-cycle]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.ncCycle === ncCycle);
+    });
+    $('ncAmountLabel').textContent = ncCycle === 'yearly' ? '연간 금액 (원 · 자동으로 ÷12)' : '한 달 예산 (원)';
+    updateNcAmountHint();
+  }
+  function updateCbAmountHint() {
+    const rawAmt = parseAmt($('cbAmount').value);
+    const monthly = cbCycle === 'yearly' ? Math.round(rawAmt / 12) : rawAmt;
+    const base = getBaseIncome(viewMonth);
+    const parts = [];
+    if (cbCycle === 'yearly' && rawAmt > 0) parts.push(`한 달 ${fmtWon(monthly)} (연 ${fmtWon(rawAmt)} ÷ 12)`);
+    if (base > 0) parts.push(`총 예산(${fmtWon(base)})의 ${fmtPctText(monthly, base)}`);
+    else if (parts.length === 0) parts.push('예산·고정비 탭에서 내 월급·와이프 월급을 넣으면 %가 계산돼요');
+    $('cbPctHint').textContent = parts.join(' · ');
+  }
+  function syncCbCycleUI() {
+    document.querySelectorAll('[data-cb-cycle]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cbCycle === cbCycle);
+    });
+    $('cbAmountLabel').textContent = cbCycle === 'yearly' ? '연간 금액 (원 · 자동으로 ÷12)' : '이 달 예산 (원)';
+    updateCbAmountHint();
+  }
   function openNewCatSheet() {
     ncEmoji = '🏷️';
     ncManualEmoji = false;
+    ncCycle = 'monthly';
     $('newCatTitle').textContent = '예산 항목 추가';
     $('ncName').value = '';
     $('ncAmount').value = '';
     $('ncEmojiHint').textContent = '이름을 쓰면 어울리는 이모티콘이 자동으로 붙어요';
     $('btnDeleteCatSheet').classList.add('hidden');
+    syncNcCycleUI();
     renderNcEmojiStrip();
     openSheet('newCatBackdrop');
     setTimeout(() => $('ncName').focus(), 80);
@@ -2358,12 +2420,13 @@
       .reduce((acc, t) => acc + (t.amount || 0), 0);
     cbEmoji = cat.emoji || suggestEmoji(cat.name);
     cbManualEmoji = false;
+    const savedYearly = getCatYearly(catId);
+    cbCycle = savedYearly > 0 ? 'yearly' : 'monthly';
     $('cbTitle').textContent = '예산 수정';
     $('cbName').value = cat.name;
     $('cbEmojiPreview').textContent = cbEmoji;
-    $('cbAmount').value = fmtNum(b);
-    const cbBase = getBaseIncome(viewMonth);
-    $('cbPctHint').textContent = cbBase > 0 ? `총 예산(${fmtWon(cbBase)})의 ${fmtPctText(b, cbBase)}` : '예산·고정비 탭에서 내 월급·와이프 월급을 넣으면 %가 계산돼요';
+    $('cbAmount').value = fmtNum(savedYearly > 0 ? savedYearly : b);
+    syncCbCycleUI();
     $('cbStats').textContent = `이번 달 현재 ${fmtWon(s)} 사용 (${b > 0 ? Math.round((s/b)*100) : 0}%)`;
     updateCbOrderState(catId);
     openSheet('catBudgetBackdrop');
@@ -2582,16 +2645,25 @@
   // Live % preview on salary / single budget inputs
   $('salaryMeInput').addEventListener('input', updateSalaryPreview);
   $('salaryWifeInput').addEventListener('input', updateSalaryPreview);
-  $('cbAmount').addEventListener('input', () => {
-    const base = getBaseIncome(viewMonth);
-    const amt = parseAmt($('cbAmount').value);
-    $('cbPctHint').textContent = base > 0 ? `총 예산(${fmtWon(base)})의 ${fmtPctText(amt, base)}` : '예산·고정비 탭에서 내 월급·와이프 월급을 넣으면 %가 계산돼요';
+  document.querySelectorAll('[data-nc-cycle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ncCycle = btn.dataset.ncCycle;
+      syncNcCycleUI();
+    });
   });
-  $('ncAmount').addEventListener('input', () => {
-    const base = getBaseIncome(viewMonth);
-    const amt = parseAmt($('ncAmount').value);
-    $('ncPctHint').textContent = base > 0 ? `총 예산(${fmtWon(base)})의 ${fmtPctText(amt, base)}` : '';
+  document.querySelectorAll('[data-cb-cycle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const prevCycle = cbCycle;
+      cbCycle = btn.dataset.cbCycle;
+      const curAmt = parseAmt($('cbAmount').value);
+      if (prevCycle !== cbCycle && curAmt > 0) {
+        $('cbAmount').value = fmtNum(cbCycle === 'yearly' ? curAmt * 12 : Math.round(curAmt / 12));
+      }
+      syncCbCycleUI();
+    });
   });
+  $('cbAmount').addEventListener('input', updateCbAmountHint);
+  $('ncAmount').addEventListener('input', updateNcAmountHint);
 
   // Auto emoji on new category name
   $('ncName').addEventListener('input', () => {
@@ -2779,7 +2851,8 @@
   // Save new category
   $('btnSaveNewCat').addEventListener('click', () => {
     const name = ($('ncName').value || '').trim();
-    const amount = parseAmt($('ncAmount').value);
+    const rawAmount = parseAmt($('ncAmount').value);
+    const amount = ncCycle === 'yearly' ? Math.round(rawAmount / 12) : rawAmount;
     if (!name) {
       showToast('예산 항목 이름을 입력해 주세요');
       $('ncName').focus();
@@ -2799,11 +2872,18 @@
       order: maxOrder + 1
     };
     localStorage.setItem(KEY_CAT_PREFIX + id, JSON.stringify(cat));
+    if (ncCycle === 'yearly' && rawAmount > 0) {
+      localStorage.setItem(KEY_CAT_YEARLY_PREFIX + id, String(rawAmount));
+    } else {
+      localStorage.removeItem(KEY_CAT_YEARLY_PREFIX + id);
+    }
     localStorage.setItem(`${KEY_BUDGET_PREFIX}${viewMonth}:${id}`, String(amount));
     localStorage.setItem(`${KEY_DEFAULT_BUDGET_PREFIX}${id}`, String(amount));
     closeSheet('newCatBackdrop');
     render();
-    showToast(`${emoji} ${name} 추가했어요`);
+    showToast(ncCycle === 'yearly' && rawAmount > 0
+      ? `${emoji} ${name} 추가 (연 ${fmtWon(rawAmount)} ÷ 12 = 월 ${fmtWon(amount)})`
+      : `${emoji} ${name} 추가했어요`);
   });
 
   // Quick category budget edit
@@ -2811,7 +2891,14 @@
     if (!editingCatId) return;
     const prev = findCatById(editingCatId);
     const newName = ($('cbName').value || '').trim() || prev.name;
-    const amt = parseAmt($('cbAmount').value);
+    const rawAmt = parseAmt($('cbAmount').value);
+    const amt = cbCycle === 'yearly' ? Math.round(rawAmt / 12) : rawAmt;
+    if (cbCycle === 'yearly' && rawAmt > 0) {
+      localStorage.setItem(KEY_CAT_YEARLY_PREFIX + editingCatId, String(rawAmt));
+      localStorage.setItem(`${KEY_DEFAULT_BUDGET_PREFIX}${editingCatId}`, String(amt));
+    } else {
+      localStorage.removeItem(KEY_CAT_YEARLY_PREFIX + editingCatId);
+    }
     const renamed = newName !== prev.name;
     const nextEmoji = cbManualEmoji ? cbEmoji : (renamed ? suggestEmoji(newName) : (prev.emoji || suggestEmoji(newName)));
     if (renamed || cbManualEmoji) {
