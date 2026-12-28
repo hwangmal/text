@@ -1816,7 +1816,7 @@
       if (allTxs.length > 0) {
         total += allTxs.reduce((acc, t) => acc + (t.amount || 0), 0);
       } else {
-        const startYm = localStorage.getItem('mb:saving-start:' + c.id) || currentYearMonth();
+        const startYm = localStorage.getItem('mb:saving-start:' + c.id) || todayStr().slice(0, 7);
         const mDiff = Math.max(0, (Number(viewMonth.slice(0, 4)) - Number(startYm.slice(0, 4))) * 12 + (Number(viewMonth.slice(5, 7)) - Number(startYm.slice(5, 7))));
         total += viewMonth >= startYm ? (catBudget[c.id] || 0) * (mDiff + 1) : 0;
       }
@@ -2453,7 +2453,7 @@
           if (allTxs.length > 0) {
             cumSaving = allTxs.reduce((acc, t) => acc + (t.amount || 0), 0);
           } else {
-            const startYm = localStorage.getItem('mb:saving-start:' + c.id) || currentYearMonth();
+            const startYm = localStorage.getItem('mb:saving-start:' + c.id) || todayStr().slice(0, 7);
             const mDiff = Math.max(0, (Number(viewMonth.slice(0, 4)) - Number(startYm.slice(0, 4))) * 12 + (Number(viewMonth.slice(5, 7)) - Number(startYm.slice(5, 7))));
             cumSaving = viewMonth >= startYm ? b * (mDiff + 1) : 0;
           }
