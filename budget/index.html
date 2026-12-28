@@ -1158,9 +1158,9 @@
           <div style="margin-top:12px">
             <button class="btn-primary" id="btnApplyLoansToBudget" style="width:100%">
               <svg class="glyph" width="16" height="16"><use href="#glyph-check"></use></svg>
-              월 상환액을 '대출 상환' 예산에 반영
+              대출별 각각 예산에 반영
             </button>
-            <p class="hint">대출 금액·연 금리·상환 방식(원리금균등/원금균등)·남은 기간을 넣으면 이번 달 갚을 금액과 총 잔여 대출이 총 예산 요약에도 자동으로 반영돼요.</p>
+            <p class="hint">대출마다 개별 예산 항목으로 따로 들어가고, 매달 넘기면 각 대출의 잔여 원금과 월 상환액이 자동으로 줄어들어요.</p>
           </div>
         </div>
 
@@ -1672,6 +1672,13 @@
       });
   }
   function getCatBudget(ym, catId) {
+    if (String(catId || '').startsWith('loan-')) {
+      const loanId = catId.slice(5);
+      const loanObj = readJson(KEY_LOAN_PREFIX + loanId);
+      if (loanObj) {
+        return getLoanStateAtMonth(loanObj, ym).monthly;
+      }
+    }
     const mVal = localStorage.getItem(`${KEY_BUDGET_PREFIX}${ym}:${catId}`);
     if (mVal !== null && mVal !== '') return Math.max(0, parseInt(mVal, 10) || 0);
     const dVal = localStorage.getItem(`${KEY_DEFAULT_BUDGET_PREFIX}${catId}`);
@@ -2013,6 +2020,16 @@
         const cp = b > 0 ? Math.round((s / b) * 100) : (s > 0 ? 100 : 0);
         const stateCls = s > b ? 'over' : (cp >= 80 ? 'warn' : '');
         const shareTxt = baseIncome > 0 ? `<span class="cat-pct-tag">${fmtPctText(b, baseIncome)}</span>` : '';
+        let loanSubHtml = '';
+        if (String(c.id || '').startsWith('loan-')) {
+          const loanObj = readJson(KEY_LOAN_PREFIX + c.id.slice(5));
+          if (loanObj) {
+            const st = getLoanStateAtMonth(loanObj, viewMonth);
+            loanSubHtml = st.paidOff
+              ? `<div class="budget-edit-pct" style="margin-top:2px">상환 완료 🎉</div>`
+              : `<div class="budget-edit-pct" style="margin-top:2px">잔여 ${fmtWon(st.remPrincipal)} · ${st.remMonths}개월 남음</div>`;
+          }
+        }
         return `
           <button type="button" class="cat-row" data-cat-edit="${escHtml(c.id)}">
             ${catIconHtml(c, 32)}
@@ -2022,6 +2039,7 @@
                 <span class="cat-nums ${stateCls}">${s.toLocaleString('ko-KR')} <span class="dim">/ ${b.toLocaleString('ko-KR')}원</span></span>
               </div>
               <div class="bar-track"><div class="bar-fill ${stateCls}" style="width:${Math.min(100, cp)}%"></div></div>
+              ${loanSubHtml}
             </div>
           </button>
         `;
@@ -2480,41 +2498,63 @@
     const startMonth = (prevObj && prevObj.startMonth) ? prevObj.startMonth : viewMonth;
     const obj = { id, name, principal, rate, months, method: loanFormMethod, startMonth, createdAt: prevObj?.createdAt || Date.now() };
     localStorage.setItem(KEY_LOAN_PREFIX + id, JSON.stringify(obj));
+    // Auto-sync individual loan category name if it already exists
+    const catId = `loan-${id}`;
+    if (localStorage.getItem(KEY_CAT_PREFIX + catId)) {
+      const prevCat = readJson(KEY_CAT_PREFIX + catId) || {};
+      const st = getLoanStateAtMonth(obj, viewMonth);
+      localStorage.setItem(KEY_CAT_PREFIX + catId, JSON.stringify({
+        ...prevCat,
+        id: catId,
+        name,
+        emoji: prevCat.emoji || '🏦',
+        useEmoji: true,
+        defaultBudget: st.monthly
+      }));
+    }
     closeSheet('loanBackdrop');
     render();
     showToast(`'${name}' 저장했어요`);
   });
   $('btnDeleteLoan').addEventListener('click', () => {
     if (!editingLoanId) return;
+    const catId = `loan-${editingLoanId}`;
     localStorage.removeItem(KEY_LOAN_PREFIX + editingLoanId);
+    localStorage.removeItem(KEY_CAT_PREFIX + catId);
+    localStorage.removeItem(KEY_CAT_HIDE_PREFIX + catId);
     closeSheet('loanBackdrop');
     render();
     showToast('대출을 삭제했어요');
   });
   $('btnApplyLoansToBudget').addEventListener('click', () => {
-    const lt = getLoanTotals();
+    const lt = getLoanTotals(viewMonth);
     if (lt.count === 0) {
       showToast('먼저 대출을 추가해 주세요');
       return;
     }
-    const catId = 'loan';
-    const existing = getCategories().find(c => c.id === catId || c.name.includes('대출'));
-    const targetId = existing ? existing.id : catId;
-    if (!existing) {
-      localStorage.removeItem(KEY_CAT_HIDE_PREFIX + targetId);
-      localStorage.setItem(KEY_CAT_PREFIX + targetId, JSON.stringify({
-        id: targetId,
-        name: '대출 상환',
-        emoji: '🏦',
-        useEmoji: true,
-        defaultBudget: lt.totalMonthly,
-        order: 2
-      }));
+    // Hide legacy single merged 'loan' category if it was created earlier
+    if (localStorage.getItem(KEY_CAT_PREFIX + 'loan')) {
+      localStorage.setItem(KEY_CAT_HIDE_PREFIX + 'loan', '1');
     }
-    localStorage.setItem(`${KEY_BUDGET_PREFIX}${viewMonth}:${targetId}`, String(lt.totalMonthly));
-    localStorage.setItem(`${KEY_DEFAULT_BUDGET_PREFIX}${targetId}`, String(lt.totalMonthly));
+    lt.loans.forEach((l, i) => {
+      const catId = `loan-${l.id}`;
+      const st = getLoanStateAtMonth(l, viewMonth);
+      localStorage.removeItem(KEY_CAT_HIDE_PREFIX + catId);
+      const prevCat = readJson(KEY_CAT_PREFIX + catId) || {};
+      localStorage.setItem(KEY_CAT_PREFIX + catId, JSON.stringify({
+        ...prevCat,
+        id: catId,
+        name: l.name,
+        emoji: prevCat.emoji || '🏦',
+        useEmoji: true,
+        defaultBudget: st.monthly,
+        order: prevCat.order || (2 + i)
+      }));
+      localStorage.setItem(`${KEY_BUDGET_PREFIX}${viewMonth}:${catId}`, String(st.monthly));
+      localStorage.setItem(`${KEY_DEFAULT_BUDGET_PREFIX}${catId}`, String(st.monthly));
+    });
     render();
-    showToast(`'${existing ? existing.name : '대출 상환'}' 예산에 월 ${fmtWon(lt.totalMonthly)} 반영했어요`);
+    showToast(`대출 ${lt.count}건을 각각 예산 항목으로 반영했어요`);
   });
 
   // Live % preview on salary / single budget inputs
