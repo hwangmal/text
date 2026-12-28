@@ -1028,9 +1028,9 @@
           <div class="hero-stat-k">총 예산</div>
           <div class="hero-stat-v" id="heroBudget">0원</div>
         </button>
-        <div class="hero-stat">
-          <div class="hero-stat-k">쓴 돈</div>
-          <div class="hero-stat-v" id="heroSpent">0원</div>
+        <div class="hero-stat" id="heroNetWorthBtn" style="cursor:pointer">
+          <div class="hero-stat-k">순자산</div>
+          <div class="hero-stat-v" id="heroNetWorth">0원</div>
         </div>
         <button class="hero-stat" id="heroLoanBtn">
           <div class="hero-stat-k" id="heroLoanK">잔여 대출</div>
@@ -1700,20 +1700,27 @@
   function getPortfolioInvestAsset() {
     const raw = readJson(PORTFOLIO_STORAGE_KEY);
     if (!raw || typeof raw !== 'object') return { found: false, value: 0, updatedAt: '', count: 0 };
-    const usd = Number(raw.fx && raw.fx.usdKrw) || 1350;
-    const jpy100 = Number(raw.fx && raw.fx.jpy100Krw) || 900;
+    const usd = Number(raw.fx && raw.fx.usdKrw) || 1336.5;
+    const jpy100 = Number(raw.fx && raw.fx.jpy100Krw) || 837.54;
     let sum = 0;
     let count = 0;
     if (Array.isArray(raw.holdings)) {
       raw.holdings.forEach(h => {
+        if (!h || typeof h !== 'object') return;
         const qty = Number(h.qty) || 0;
-        const price = Number(h.price) || Number(h.avg) || 0;
-        if (qty <= 0 || price <= 0) return;
-        count++;
-        const mkt = String(h.market || '').toUpperCase();
-        if (mkt === 'US' || mkt === 'USA' || h.currency === 'USD') sum += qty * price * usd;
-        else if (mkt === 'JP' || mkt === 'JPN' || h.currency === 'JPY') sum += qty * price * (jpy100 / 100);
-        else sum += qty * price;
+        if (qty <= 0) return;
+        const mkt = String(h.market || 'KR').toUpperCase();
+        const r = mkt === 'US' ? usd : (mkt === 'JP' ? jpy100 / 100 : 1);
+        if (h.kind === 'cash') {
+          sum += qty * r;
+          count++;
+        } else {
+          const price = Number(h.price) || Number(h.avg) || 0;
+          if (price > 0) {
+            sum += qty * price * r;
+            count++;
+          }
+        }
       });
     }
     if (sum <= 0 && Array.isArray(raw.monthly) && raw.monthly.length > 0) {
@@ -1782,6 +1789,9 @@
     const totalAssets = investVal + otherVal + savingAccum;
     const totalDebt = lt.totalPrincipal;
     const netWorth = totalAssets - totalDebt;
+    if ($('heroNetWorth')) {
+      $('heroNetWorth').textContent = `${netWorth < 0 ? '-' : ''}${fmtWon(Math.abs(netWorth))}`;
+    }
     const investSrc = hasManualInvest
       ? '직접 입력'
       : (pf.found ? `투자 대시보드 연동${pf.count ? ` · ${pf.count}종목` : ''}` : '미연동 · 자산 입력에서 설정');
@@ -2329,7 +2339,7 @@
 
     $('heroIncome').textContent = fmtWon(totalIncome);
     $('heroBudget').textContent = fmtWon(totalBudget);
-    $('heroSpent').textContent = fmtWon(totalExpense);
+    if ($('heroSpent')) $('heroSpent').textContent = fmtWon(totalExpense);
 
     $('budgetNote').textContent = hasCustomBudget(viewMonth)
       ? '항목을 눌러 예산 수정·삭제·내역 보기'
@@ -3096,6 +3106,10 @@
     sessionStorage.setItem('mb_tab', activeTab);
     render();
     setTimeout(() => $('loanList').scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+  });
+  $('heroNetWorthBtn').addEventListener('click', () => {
+    const el = $('netWorthCard');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
   // Delegated clicks
