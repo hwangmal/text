@@ -1050,6 +1050,20 @@
         <div class="cat-list" id="catList"></div>
       </div>
 
+      <div class="card" id="summaryLoanCard">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">대출 현황</h2>
+            <div class="card-sub" id="summaryLoanSub">등록된 대출이 없어요</div>
+          </div>
+          <button class="btn-fill" id="btnAddLoanQuick" style="height:34px;font-size:12px;padding:0 10px">
+            <svg class="glyph" width="14" height="14"><use href="#glyph-plus"></use></svg>
+            대출 추가
+          </button>
+        </div>
+        <div id="summaryLoanBody"></div>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">최근 내역</h2>
@@ -2022,6 +2036,30 @@
     const sal = getSalaryPair(viewMonth);
     $('salaryMeInput').value = fmtNum(sal.me || (sal.wife === 0 && baseIncome > 0 ? baseIncome : 0));
     $('salaryWifeInput').value = fmtNum(sal.wife);
+    const lt = getLoanTotals(viewMonth);
+    $('summaryLoanSub').textContent = lt.count > 0
+      ? `총 잔여 ${fmtWon(lt.totalPrincipal)} · 월 ${fmtWon(lt.totalMonthly)}`
+      : '대출을 넣으면 잔여 원금과 월 상환액이 자동 계산돼요';
+    if (lt.count === 0) {
+      $('summaryLoanBody').innerHTML = '';
+    } else {
+      const availHtml = baseIncome > 0
+        ? `<div class="salary-sub-row" style="margin-top:6px"><span class="label">대출 뺀 가용 예산</span><span class="val" style="color:${baseIncome - lt.totalMonthly < 0 ? 'var(--red)' : 'var(--ink)'}">${fmtWon(baseIncome - lt.totalMonthly)}</span></div>`
+        : '';
+      const rows = lt.loans.map(l => {
+        const st = getLoanStateAtMonth(l, viewMonth);
+        const right = st.paidOff ? '완납 🎉' : `월 ${fmtWon(st.monthly)}`;
+        const rem = st.paidOff ? '0원' : `잔여 ${fmtWon(st.remPrincipal)}`;
+        return `
+          <button type="button" class="loan-row" data-loan-edit="${escHtml(l.id)}" style="padding:9px 0">
+            <div style="min-width:0"><div class="loan-name" style="font-size:14px">${escHtml(l.name)}</div><div class="loan-sub">${st.paidOff ? '상환 완료' : `${st.remMonths}개월 남음`}</div></div>
+            <div class="loan-amt"><div class="monthly" style="font-size:14px">${right}</div><div class="rem">${rem}</div></div>
+          </button>
+        `;
+      }).join('');
+      $('summaryLoanBody').innerHTML = rows + availHtml;
+    }
+
     $('salaryTotalVal').textContent = fmtWon(baseIncome);
     updateSalaryLoanBox(baseIncome);
     renderLoanList();
@@ -2407,6 +2445,13 @@
     updateLoanPreview();
   });
   $('btnAddLoan').addEventListener('click', () => openLoanSheet(null));
+  $('btnAddLoanQuick').addEventListener('click', () => openLoanSheet(null));
+  $('summaryLoanBody').addEventListener('click', e => {
+    const btn = e.target.closest('[data-loan-edit]');
+    if (!btn) return;
+    const obj = readJson(KEY_LOAN_PREFIX + btn.dataset.loanEdit);
+    if (obj) openLoanSheet(obj);
+  });
   $('loanList').addEventListener('click', e => {
     const btn = e.target.closest('[data-loan-edit]');
     if (!btn) return;
