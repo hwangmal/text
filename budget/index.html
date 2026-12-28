@@ -1054,6 +1054,17 @@
         <div class="cat-list" id="catList"></div>
       </div>
 
+      <div class="card" id="netWorthCard">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">총자산 · 부채 · 순자산</h2>
+            <div class="card-sub" id="netWorthSub">투자 대시보드 자동 연동 · 매달 변동 반영</div>
+          </div>
+          <button class="btn-fill" id="btnEditAssets" style="height:34px;font-size:12px;padding:0 12px;white-space:nowrap;flex-shrink:0">자산 입력</button>
+        </div>
+        <div id="netWorthBody"></div>
+      </div>
+
       <div class="card" id="summaryLoanCard">
         <div class="card-head">
           <div>
@@ -1344,6 +1355,35 @@
   </div>
 </div>
 
+<!-- Sheet: Edit Assets (Invest / Other) -->
+<div class="backdrop" id="assetBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <h3 class="sheet-title">자산 입력 · 연동</h3>
+      <button class="icon-btn ghost" data-close="assetBackdrop" aria-label="닫기">
+        <svg class="glyph"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <p class="hint" id="assetLinkHint" style="margin-top:0;margin-bottom:12px"></p>
+    <div class="field">
+      <label for="assetInvestInput">투자 자산 (원 · 수동 입력 시 우선)</label>
+      <input type="text" inputmode="numeric" class="input amount-input" id="assetInvestInput" placeholder="비워두면 투자 대시보드 자동 연동">
+    </div>
+    <div class="field">
+      <label for="assetOtherInput">기타 자산 (예금·보증금·부동산 등, 원)</label>
+      <input type="text" inputmode="numeric" class="input amount-input" id="assetOtherInput" placeholder="예: 50,000,000">
+    </div>
+    <div class="field">
+      <label>투자 대시보드 바로가기</label>
+      <a class="btn-fill" href="https://hwangmal.github.io/text/" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;height:42px;font-size:13px;text-decoration:none;border-radius:12px">📈 내 투자 대시보드 열기</a>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-fill" id="btnClearInvestManual">자동 연동 복귀</button>
+      <button class="btn-primary" id="btnSaveAssets">저장</button>
+    </div>
+  </div>
+</div>
+
 <!-- Sheet: Add/Edit Loan -->
 <div class="backdrop" id="loanBackdrop">
   <div class="sheet" role="dialog" aria-modal="true">
@@ -1520,6 +1560,86 @@
   const KEY_CAT_HIDE_PREFIX = 'mb:cat-hide:';
   const KEY_CAT_ORDER_PREFIX = 'mb:cat-order:';
   const KEY_CAT_YEARLY_PREFIX = 'mb:cat-yearly:';
+  const KEY_ASSET_INVEST_MANUAL = 'mb:asset-invest-manual';
+  const KEY_ASSET_OTHER = 'mb:asset-other';
+  const PORTFOLIO_STORAGE_KEY = 'pickle_asset_dashboard_v1';
+
+  function getPortfolioInvestAsset() {
+    const raw = readJson(PORTFOLIO_STORAGE_KEY);
+    if (!raw || typeof raw !== 'object') return { found: false, value: 0, updatedAt: '', count: 0 };
+    const usd = Number(raw.fx && raw.fx.usdKrw) || 1350;
+    const jpy100 = Number(raw.fx && raw.fx.jpy100Krw) || 900;
+    let sum = 0;
+    let count = 0;
+    if (Array.isArray(raw.holdings)) {
+      raw.holdings.forEach(h => {
+        const qty = Number(h.qty) || 0;
+        const price = Number(h.price) || Number(h.avg) || 0;
+        if (qty <= 0 || price <= 0) return;
+        count++;
+        const mkt = String(h.market || '').toUpperCase();
+        if (mkt === 'US' || mkt === 'USA' || h.currency === 'USD') sum += qty * price * usd;
+        else if (mkt === 'JP' || mkt === 'JPN' || h.currency === 'JPY') sum += qty * price * (jpy100 / 100);
+        else sum += qty * price;
+      });
+    }
+    if (sum <= 0 && Array.isArray(raw.monthly) && raw.monthly.length > 0) {
+      const last = raw.monthly[raw.monthly.length - 1];
+      sum = Number(last && last.value) || 0;
+    }
+    return {
+      found: true,
+      value: Math.round(sum),
+      updatedAt: String(raw.updatedAt || raw.exportedAt || '').slice(0, 10),
+      count
+    };
+  }
+
+  function getTotalSavingAccum(cats, catBudget) {
+    let total = 0;
+    (cats || []).forEach(c => {
+      const isSavingCat = !String(c.id || '').startsWith('loan-') && (c.id === 'saving' || /저축|적금|예금|투자/.test(c.name || ''));
+      if (!isSavingCat) return;
+      const allTxs = listAllTx().filter(t => t.type !== 'income' && (t.category || 'etc') === c.id && (t.date || '').slice(0, 7) <= viewMonth);
+      if (allTxs.length > 0) {
+        total += allTxs.reduce((acc, t) => acc + (t.amount || 0), 0);
+      } else {
+        const startYm = localStorage.getItem('mb:saving-start:' + c.id) || currentYearMonth();
+        const mDiff = Math.max(0, (Number(viewMonth.slice(0, 4)) - Number(startYm.slice(0, 4))) * 12 + (Number(viewMonth.slice(5, 7)) - Number(startYm.slice(5, 7))));
+        total += viewMonth >= startYm ? (catBudget[c.id] || 0) * (mDiff + 1) : 0;
+      }
+    });
+    return total;
+  }
+
+  function renderNetWorthCard(cats, catBudget, lt) {
+    const pf = getPortfolioInvestAsset();
+    const manualInvestRaw = localStorage.getItem(KEY_ASSET_INVEST_MANUAL);
+    const hasManualInvest = manualInvestRaw !== null && manualInvestRaw !== '';
+    const investVal = hasManualInvest ? parseAmt(manualInvestRaw) : (pf.found ? pf.value : 0);
+    const otherVal = parseAmt(localStorage.getItem(KEY_ASSET_OTHER) || '0');
+    const savingAccum = getTotalSavingAccum(cats, catBudget);
+    const totalAssets = investVal + otherVal + savingAccum;
+    const totalDebt = lt.totalPrincipal;
+    const netWorth = totalAssets - totalDebt;
+    const investSrc = hasManualInvest
+      ? '직접 입력'
+      : (pf.found ? `투자 대시보드 연동${pf.count ? ` · ${pf.count}종목` : ''}` : '미연동 · 자산 입력에서 설정');
+    $('netWorthSub').textContent = investSrc;
+    $('netWorthBody').innerHTML = `
+      <div style="background:var(--surface-2);border-radius:14px;padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:13px;font-weight:700;color:var(--ink-2)">순자산</span>
+        <span style="font-size:20px;font-weight:800;color:${netWorth < 0 ? 'var(--danger)' : 'var(--accent)'}">${netWorth < 0 ? '-' : ''}${fmtWon(Math.abs(netWorth))}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--ink-3)">총자산</span><b>${fmtWon(totalAssets)}</b></div>
+        <div style="display:flex;justify-content:space-between;padding-left:10px;font-size:12px;color:var(--ink-3)"><span>· 투자 자산 (${hasManualInvest ? '수동' : (pf.found ? '연동' : '미입력')})</span><span>${fmtWon(investVal)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding-left:10px;font-size:12px;color:var(--ink-3)"><span>· 누적 저축·투자 (가계부)</span><span>${fmtWon(savingAccum)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding-left:10px;font-size:12px;color:var(--ink-3)"><span>· 기타 자산 (예금·보증금 등)</span><span>${fmtWon(otherVal)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding-top:4px;border-top:1px solid var(--line)"><span style="color:var(--ink-3)">총부채 (잔여 대출 합계)</span><b style="color:${totalDebt > 0 ? 'var(--danger)' : 'var(--ink-1)'}">${totalDebt > 0 ? '-' : ''}${fmtWon(totalDebt)}</b></div>
+      </div>
+    `;
+  }
   let ncCycle = 'monthly';
   let cbCycle = 'monthly';
   function getCatYearly(catId) {
@@ -2063,22 +2183,43 @@
         const s = catSpent[c.id];
         const cp = b > 0 ? Math.round((s / b) * 100) : (s > 0 ? 100 : 0);
         const stateCls = s > b ? 'over' : (cp >= 80 ? 'warn' : '');
-        const shareTxt = baseIncome > 0 ? `<span class="cat-pct-tag">${fmtPctText(b, baseIncome)}</span>` : '';
-        let loanSubHtml = '';
+        const shareBase = baseIncome > 0 ? baseIncome : totalBudget;
+        const shareTxt = shareBase > 0 ? `<span class="cat-pct-tag">${fmtPctText(b, shareBase)}</span>` : '';
+        const remPct = b > 0 ? Math.round(((b - s) / b) * 100) : 0;
+        const remainTxt = b > 0
+          ? (s > b ? `${Math.abs(remPct)}% 초과` : `${remPct}% 남음`)
+          : (s > 0 ? '예산 미설정' : '');
+        const subParts = [];
+        if (remainTxt) subParts.push(remainTxt);
         if (String(c.id || '').startsWith('loan-')) {
           const loanObj = readJson(KEY_LOAN_PREFIX + c.id.slice(5));
           if (loanObj) {
             const st = getLoanStateAtMonth(loanObj, viewMonth);
-            loanSubHtml = st.paidOff
-              ? `<div class="budget-edit-pct" style="margin-top:2px">상환 완료 🎉</div>`
-              : `<div class="budget-edit-pct" style="margin-top:2px">잔여 ${fmtWon(st.remPrincipal)} · ${st.remMonths}개월 남음</div>`;
-          }
-        } else {
-          const yAmt = getCatYearly(c.id);
-          if (yAmt > 0) {
-            loanSubHtml = `<div class="budget-edit-pct" style="margin-top:2px">연 ${fmtWon(yAmt)} ÷ 12</div>`;
+            subParts.push(st.paidOff ? '상환 완료 🎉' : `잔여 ${fmtWon(st.remPrincipal)} · ${st.remMonths}개월 남음`);
           }
         }
+        const yAmt = getCatYearly(c.id);
+        if (yAmt > 0) {
+          subParts.push(`연 ${fmtWon(yAmt)} ÷ 12`);
+        }
+        const isSavingCat = !String(c.id || '').startsWith('loan-') && (c.id === 'saving' || /저축|적금|예금|투자/.test(c.name || ''));
+        if (isSavingCat) {
+          const allTxs = listAllTx().filter(t => t.type !== 'income' && (t.category || 'etc') === c.id && (t.date || '').slice(0, 7) <= viewMonth);
+          let cumSaving = 0;
+          if (allTxs.length > 0) {
+            cumSaving = allTxs.reduce((acc, t) => acc + (t.amount || 0), 0);
+          } else {
+            const startYm = localStorage.getItem('mb:saving-start:' + c.id) || currentYearMonth();
+            const mDiff = Math.max(0, (Number(viewMonth.slice(0, 4)) - Number(startYm.slice(0, 4))) * 12 + (Number(viewMonth.slice(5, 7)) - Number(startYm.slice(5, 7))));
+            cumSaving = viewMonth >= startYm ? b * (mDiff + 1) : 0;
+          }
+          if (cumSaving > 0) {
+            subParts.push(`누적 ${fmtWon(cumSaving)}`);
+          }
+        }
+        const loanSubHtml = subParts.length > 0
+          ? `<div class="budget-edit-pct" style="margin-top:2px;${s > b ? 'color:var(--danger);font-weight:700' : ''}">${subParts.join(' · ')}</div>`
+          : '';
         return `
           <button type="button" class="cat-row" data-cat-edit="${escHtml(c.id)}">
             ${catIconHtml(c, 32)}
@@ -2108,6 +2249,7 @@
     $('salaryMeInput').value = fmtNum(sal.me || (sal.wife === 0 && baseIncome > 0 ? baseIncome : 0));
     $('salaryWifeInput').value = fmtNum(sal.wife);
     const lt = getLoanTotals(viewMonth);
+    renderNetWorthCard(cats, catBudget, lt);
     $('heroLoan').textContent = fmtWon(lt.totalPrincipal);
     $('heroLoanK').textContent = lt.count > 0 && lt.totalMonthly > 0
       ? `잔여 대출 · 월 ${fmtWon(lt.totalMonthly)}`
@@ -2557,6 +2699,34 @@
   });
   $('btnAddLoan').addEventListener('click', () => openLoanSheet(null));
   $('btnAddLoanQuick').addEventListener('click', () => openLoanSheet(null));
+  $('btnEditAssets').addEventListener('click', () => {
+    const pf = getPortfolioInvestAsset();
+    const manualRaw = localStorage.getItem(KEY_ASSET_INVEST_MANUAL) || '';
+    const otherRaw = localStorage.getItem(KEY_ASSET_OTHER) || '';
+    $('assetInvestInput').value = manualRaw ? fmtNum(parseAmt(manualRaw)) : '';
+    $('assetOtherInput').value = otherRaw ? fmtNum(parseAmt(otherRaw)) : '';
+    $('assetLinkHint').textContent = pf.found
+      ? `✅ 투자 대시보드(hwangmal.github.io/text)에서 ${fmtWon(pf.value)}${pf.count ? ` (${pf.count}종목)` : ''} 자동 연동 중이에요. 비워두면 자동 연동값이 쓰여요.`
+      : '웹 버전(hwangmal.github.io/text/budget/)은 같은 도메인의 투자 대시보드 금액을 자동으로 읽어 와요. 피클 앱이나 다른 기기에서는 아래에 직접 넣으실 수 있어요.';
+    openSheet('assetBackdrop');
+  });
+  $('btnSaveAssets').addEventListener('click', () => {
+    const invRaw = ($('assetInvestInput').value || '').trim();
+    const oth = parseAmt($('assetOtherInput').value);
+    if (invRaw) localStorage.setItem(KEY_ASSET_INVEST_MANUAL, String(parseAmt(invRaw)));
+    else localStorage.removeItem(KEY_ASSET_INVEST_MANUAL);
+    localStorage.setItem(KEY_ASSET_OTHER, String(oth));
+    closeSheet('assetBackdrop');
+    render();
+    showToast('자산 정보를 저장했어요');
+  });
+  $('btnClearInvestManual').addEventListener('click', () => {
+    localStorage.removeItem(KEY_ASSET_INVEST_MANUAL);
+    $('assetInvestInput').value = '';
+    closeSheet('assetBackdrop');
+    render();
+    showToast('투자 대시보드 자동 연동으로 돌렸어요');
+  });
   $('summaryLoanBody').addEventListener('click', e => {
     const btn = e.target.closest('[data-loan-edit]');
     if (!btn) return;
