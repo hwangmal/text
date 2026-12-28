@@ -3557,6 +3557,30 @@
     }
   });
 
+  // Live 000,000 comma formatting for all numeric amount inputs (keeps caret position)
+  const LIVE_COMMA_IDS = new Set([
+    'salaryMeInput', 'salaryWifeInput', 'txAmount', 'ncAmount', 'cbAmount',
+    'assetInvestInput', 'assetOtherInput', 'carPriceInput', 'loanPrincipal', 'fxAmount'
+  ]);
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!el || el.tagName !== 'INPUT') return;
+    if (!LIVE_COMMA_IDS.has(el.id) && !el.classList.contains('budget-input')) return;
+    const raw = el.value;
+    const caret = (typeof el.selectionStart === 'number') ? el.selectionStart : raw.length;
+    const digitsBefore = raw.slice(0, caret).replace(/[^\d]/g, '').length;
+    const digits = raw.replace(/[^\d]/g, '');
+    const formatted = digits ? fmtNum(Number(digits)) : '';
+    if (formatted === raw) return;
+    el.value = formatted;
+    let pos = 0, seen = 0;
+    while (pos < formatted.length && seen < digitsBefore) {
+      if (/\d/.test(formatted[pos])) seen++;
+      pos++;
+    }
+    try { el.setSelectionRange(pos, pos); } catch (_) {}
+  }, true);
+
   render();
 })();
 </script>
