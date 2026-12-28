@@ -320,6 +320,15 @@
     gap: 14px;
     align-items: start;
   }
+  .summary-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .summary-col > .card {
+    margin-bottom: 0;
+  }
   @media (min-width: 760px) {
     .grid-main.summary-grid {
       grid-template-columns: 1.15fr 0.85fr;
@@ -1054,6 +1063,7 @@
         <div class="cat-list" id="catList"></div>
       </div>
 
+      <div class="summary-col">
       <div class="card" id="emojiGroupCard">
         <div class="card-head">
           <div>
@@ -1062,6 +1072,17 @@
           </div>
         </div>
         <div class="cat-list" id="emojiGroupList"></div>
+      </div>
+
+      <div class="card" id="netWorthCard">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">총자산 · 부채 · 순자산</h2>
+            <div class="card-sub" id="netWorthSub">투자 대시보드 자동 연동 · 매달 변동 반영</div>
+          </div>
+          <button class="btn-fill" id="btnEditAssets" style="height:34px;font-size:12px;padding:0 12px;white-space:nowrap;flex-shrink:0">자산 입력</button>
+        </div>
+        <div id="netWorthBody"></div>
       </div>
 
       <div class="card" id="summaryLoanCard">
@@ -1078,17 +1099,6 @@
         <div id="summaryLoanBody"></div>
       </div>
 
-      <div class="card" id="netWorthCard">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">총자산 · 부채 · 순자산</h2>
-            <div class="card-sub" id="netWorthSub">투자 대시보드 자동 연동 · 매달 변동 반영</div>
-          </div>
-          <button class="btn-fill" id="btnEditAssets" style="height:34px;font-size:12px;padding:0 12px;white-space:nowrap;flex-shrink:0">자산 입력</button>
-        </div>
-        <div id="netWorthBody"></div>
-      </div>
-
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">최근 내역</h2>
@@ -1102,6 +1112,7 @@
             고정비 불러오기
           </button>
         </div>
+      </div>
       </div>
     </div>
   </section>
