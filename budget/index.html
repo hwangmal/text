@@ -695,6 +695,49 @@
     font-weight: 600;
     min-width: 0;
   }
+  .salary-total-box {
+    margin-top: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--fill);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  .salary-total-box .label {
+    color: var(--quiet);
+    font-weight: 500;
+  }
+  .salary-total-box .val {
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  .cat-pct-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent, #0F766E);
+    background: var(--fill);
+    padding: 1px 6px;
+    border-radius: 999px;
+    margin-left: 5px;
+    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
+  }
+  .budget-edit-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .budget-edit-pct {
+    font-size: 11px;
+    color: var(--quiet);
+    margin-top: 1px;
+    font-variant-numeric: tabular-nums;
+  }
+  .budget-edit-pct.over { color: var(--red); }
   .budget-move-col {
     display: inline-flex;
     flex-direction: column;
@@ -972,16 +1015,26 @@
       <div>
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">이번 달 수입</h2>
+            <h2 class="card-title">이번 달 수입 · 총 예산</h2>
             <span class="card-sub" id="incomeMonthTag">2026년 12월</span>
           </div>
-          <div class="field">
-            <label for="incomeInput">월급·기타 고정 수입 (원)</label>
-            <input type="text" inputmode="numeric" class="input amount-input" id="incomeInput" placeholder="0">
+          <div class="input-row">
+            <div class="field" style="margin-bottom:0">
+              <label for="salaryMeInput">내 월급 (원)</label>
+              <input type="text" inputmode="numeric" class="input amount-input" id="salaryMeInput" placeholder="0">
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="salaryWifeInput">와이프 월급 (원)</label>
+              <input type="text" inputmode="numeric" class="input amount-input" id="salaryWifeInput" placeholder="0">
+            </div>
           </div>
-          <p class="hint">내역에 별도 '수입'으로 기록한 금액도 자동으로 더해져요.</p>
+          <div class="salary-total-box">
+            <span class="label">총 예산 (월급 합계)</span>
+            <span class="val" id="salaryTotalVal">0원</span>
+          </div>
+          <p class="hint">두 사람 월급을 합쳐서 총 예산으로 잡고, 카테고리마다 몇 %인지 자동 계산해요. 내역에 별도 '수입'으로 적은 돈도 요약에 같이 더해져요.</p>
           <div style="margin-top:12px;display:flex;gap:8px">
-            <button class="btn-primary" id="btnSaveIncome" style="flex:1">수입 저장</button>
+            <button class="btn-primary" id="btnSaveIncome" style="flex:1">월급·총 예산 저장</button>
           </div>
         </div>
 
@@ -1104,6 +1157,7 @@
     <div class="field">
       <label for="ncAmount">한 달 예산 (원)</label>
       <input type="text" inputmode="numeric" class="input amount-input" id="ncAmount" placeholder="0">
+      <div class="hint" id="ncPctHint"></div>
     </div>
     <div class="sheet-actions">
       <button class="btn-danger hidden" id="btnDeleteCatSheet">삭제</button>
@@ -1131,6 +1185,7 @@
     <div class="field">
       <label for="cbAmount">이 달 예산 (원)</label>
       <input type="text" inputmode="numeric" class="input amount-input" id="cbAmount" placeholder="0">
+      <div class="hint" id="cbPctHint"></div>
     </div>
     <div class="field">
       <label>보는 순서</label>
@@ -1262,6 +1317,8 @@
   const KEY_BUDGET_PREFIX = 'mb:budget:';
   const KEY_DEFAULT_BUDGET_PREFIX = 'mb:budget-default:';
   const KEY_INCOME_PREFIX = 'mb:income:';
+  const KEY_SALARY_ME_PREFIX = 'mb:salary-me:';
+  const KEY_SALARY_WIFE_PREFIX = 'mb:salary-wife:';
   const KEY_FIXED_PREFIX = 'mb:fixed:';
   const KEY_CAT_PREFIX = 'mb:cat:';
   const KEY_CAT_HIDE_PREFIX = 'mb:cat-hide:';
@@ -1447,10 +1504,63 @@
     }
     return false;
   }
+  function getSalaryPair(ym) {
+    const meRaw = localStorage.getItem(`${KEY_SALARY_ME_PREFIX}${ym}`);
+    const wifeRaw = localStorage.getItem(`${KEY_SALARY_WIFE_PREFIX}${ym}`);
+    const me = meRaw !== null && meRaw !== '' ? Math.max(0, parseInt(meRaw, 10) || 0) : 0;
+    const wife = wifeRaw !== null && wifeRaw !== '' ? Math.max(0, parseInt(wifeRaw, 10) || 0) : 0;
+    return { me, wife, total: me + wife };
+  }
   function getBaseIncome(ym) {
+    const sal = getSalaryPair(ym);
+    if (sal.total > 0) return sal.total;
     const v = localStorage.getItem(`${KEY_INCOME_PREFIX}${ym}`);
     if (v === null || v === '') return 0;
     return Math.max(0, parseInt(v, 10) || 0);
+  }
+  function getLiveSalaryTotal() {
+    const meEl = $('salaryMeInput');
+    const wifeEl = $('salaryWifeInput');
+    if (meEl && wifeEl) {
+      const live = parseAmt(meEl.value) + parseAmt(wifeEl.value);
+      if (live > 0) return live;
+    }
+    return getBaseIncome(viewMonth);
+  }
+  function fmtPctText(amount, total) {
+    if (!total || total <= 0) return '';
+    const pct = (amount / total) * 100;
+    if (pct === 0) return '0%';
+    return (Number.isInteger(Math.round(pct * 10) / 10) && Math.abs(pct - Math.round(pct)) < 0.05)
+      ? `${Math.round(pct)}%`
+      : `${(Math.round(pct * 10) / 10).toFixed(1)}%`;
+  }
+  function updateBudgetSummaryLine(sum, base) {
+    if (base > 0) {
+      const pct = fmtPctText(sum, base);
+      const remain = base - sum;
+      const tail = remain >= 0 ? `미배정 ${fmtWon(remain)}` : `초과 ${fmtWon(Math.abs(remain))}`;
+      $('budgetTotalPreview').textContent = `배정 ${fmtWon(sum)} / 총 예산 ${fmtWon(base)} (${pct} · ${tail})`;
+    } else {
+      $('budgetTotalPreview').textContent = `합계 ${fmtWon(sum)} · 위에서 월급을 넣어 보세요`;
+    }
+  }
+  function updateSalaryPreview() {
+    const me = parseAmt($('salaryMeInput').value);
+    const wife = parseAmt($('salaryWifeInput').value);
+    const total = me + wife;
+    $('salaryTotalVal').textContent = fmtWon(total);
+    let sum = 0;
+    document.querySelectorAll('.budget-input').forEach(inp => {
+      const amt = parseAmt(inp.value);
+      sum += amt;
+      const catId = inp.dataset.budgetCat;
+      const pctEl = document.querySelector(`[data-budget-pct="${catId}"]`);
+      if (pctEl) {
+        pctEl.textContent = total > 0 ? `총 예산의 ${fmtPctText(amt, total)}` : '월급 입력 시 % 표시';
+      }
+    });
+    updateBudgetSummaryLine(sum, total);
   }
   function listFixed() {
     const out = [];
@@ -1541,12 +1651,13 @@
         const s = catSpent[c.id];
         const cp = b > 0 ? Math.round((s / b) * 100) : (s > 0 ? 100 : 0);
         const stateCls = s > b ? 'over' : (cp >= 80 ? 'warn' : '');
+        const shareTxt = baseIncome > 0 ? `<span class="cat-pct-tag">${fmtPctText(b, baseIncome)}</span>` : '';
         return `
           <button type="button" class="cat-row" data-cat-edit="${escHtml(c.id)}">
             ${catIconHtml(c, 32)}
             <div class="cat-body">
               <div class="cat-top">
-                <span class="cat-name">${escHtml(c.name)}</span>
+                <span class="cat-name">${escHtml(c.name)}${shareTxt}</span>
                 <span class="cat-nums ${stateCls}">${s.toLocaleString('ko-KR')} <span class="dim">/ ${b.toLocaleString('ko-KR')}원</span></span>
               </div>
               <div class="bar-track"><div class="bar-fill ${stateCls}" style="width:${Math.min(100, cp)}%"></div></div>
@@ -1565,7 +1676,10 @@
 
     renderFullList(txs, cats);
 
-    $('incomeInput').value = fmtNum(baseIncome);
+    const sal = getSalaryPair(viewMonth);
+    $('salaryMeInput').value = fmtNum(sal.me || (sal.wife === 0 && baseIncome > 0 ? baseIncome : 0));
+    $('salaryWifeInput').value = fmtNum(sal.wife);
+    $('salaryTotalVal').textContent = fmtWon(baseIncome);
     renderBudgetEditor(cats);
     renderFixedList(cats);
     updateCsvLink(txs, cats);
@@ -1657,15 +1771,17 @@
 
   function renderBudgetEditor(cats) {
     const listCats = cats || getCategories();
+    const base = getBaseIncome(viewMonth);
     let sum = 0;
     if (listCats.length === 0) {
       $('budgetEditorList').innerHTML = `<div class="empty" style="padding:14px 8px">위 <b>추가</b> 버튼을 눌러 예산 항목을 만들어 보세요.</div>`;
-      $('budgetTotalPreview').textContent = '합계 0원';
+      updateBudgetSummaryLine(0, base);
       return;
     }
     $('budgetEditorList').innerHTML = listCats.map((c, idx) => {
       const val = getCatBudget(viewMonth, c.id);
       sum += val;
+      const pctText = base > 0 ? `총 예산의 ${fmtPctText(val, base)}` : '월급 입력 시 % 표시';
       return `
         <div class="budget-edit-row">
           <div class="budget-move-col">
@@ -1673,7 +1789,10 @@
             <button type="button" class="budget-move-btn" data-cat-move="${escHtml(c.id)}" data-dir="1" aria-label="아래로 이동" ${idx === listCats.length - 1 ? 'disabled' : ''}>▼</button>
           </div>
           ${catIconHtml(c, 28)}
-          <div class="name">${escHtml(c.name)}</div>
+          <div class="budget-edit-info">
+            <div class="name">${escHtml(c.name)}</div>
+            <div class="budget-edit-pct" data-budget-pct="${escHtml(c.id)}">${pctText}</div>
+          </div>
           <input type="text" inputmode="numeric" class="input budget-input" data-budget-cat="${escHtml(c.id)}" value="${fmtNum(val)}" placeholder="0">
           <button type="button" class="budget-edit-del" data-cat-del="${escHtml(c.id)}" aria-label="${escHtml(c.name)} 삭제">
             <svg class="glyph" width="16" height="16"><use href="#glyph-trash"></use></svg>
@@ -1681,7 +1800,7 @@
         </div>
       `;
     }).join('');
-    $('budgetTotalPreview').textContent = `합계 ${fmtWon(sum)}`;
+    updateBudgetSummaryLine(sum, base);
   }
 
   function renderFixedList(cats) {
@@ -1812,6 +1931,8 @@
     $('cbName').value = cat.name;
     $('cbEmojiPreview').textContent = cbEmoji;
     $('cbAmount').value = fmtNum(b);
+    const cbBase = getBaseIncome(viewMonth);
+    $('cbPctHint').textContent = cbBase > 0 ? `총 예산(${fmtWon(cbBase)})의 ${fmtPctText(b, cbBase)}` : '예산·고정비 탭에서 내 월급·와이프 월급을 넣으면 %가 계산돼요';
     $('cbStats').textContent = `이번 달 현재 ${fmtWon(s)} 사용 (${b > 0 ? Math.round((s/b)*100) : 0}%)`;
     updateCbOrderState(catId);
     openSheet('catBudgetBackdrop');
@@ -1923,7 +2044,22 @@
   bindMoneyInput($('cbAmount'));
   bindMoneyInput($('ncAmount'));
   bindMoneyInput($('fxAmount'));
-  bindMoneyInput($('incomeInput'));
+  bindMoneyInput($('salaryMeInput'));
+  bindMoneyInput($('salaryWifeInput'));
+
+  // Live % preview on salary / single budget inputs
+  $('salaryMeInput').addEventListener('input', updateSalaryPreview);
+  $('salaryWifeInput').addEventListener('input', updateSalaryPreview);
+  $('cbAmount').addEventListener('input', () => {
+    const base = getBaseIncome(viewMonth);
+    const amt = parseAmt($('cbAmount').value);
+    $('cbPctHint').textContent = base > 0 ? `총 예산(${fmtWon(base)})의 ${fmtPctText(amt, base)}` : '예산·고정비 탭에서 내 월급·와이프 월급을 넣으면 %가 계산돼요';
+  });
+  $('ncAmount').addEventListener('input', () => {
+    const base = getBaseIncome(viewMonth);
+    const amt = parseAmt($('ncAmount').value);
+    $('ncPctHint').textContent = base > 0 ? `총 예산(${fmtWon(base)})의 ${fmtPctText(amt, base)}` : '';
+  });
 
   // Auto emoji on new category name
   $('ncName').addEventListener('input', () => {
@@ -1977,7 +2113,7 @@
     activeTab = 'settings';
     sessionStorage.setItem('mb_tab', activeTab);
     render();
-    setTimeout(() => $('incomeInput').focus(), 60);
+    setTimeout(() => $('salaryMeInput').focus(), 60);
   });
   $('heroBudgetBtn').addEventListener('click', () => {
     activeTab = 'settings';
@@ -2185,12 +2321,16 @@
     renderFullList(getMonthTx(viewMonth));
   });
 
-  // Income save
+  // Income (salaries) save
   $('btnSaveIncome').addEventListener('click', () => {
-    const amt = parseAmt($('incomeInput').value);
-    localStorage.setItem(`${KEY_INCOME_PREFIX}${viewMonth}`, String(amt));
+    const me = parseAmt($('salaryMeInput').value);
+    const wife = parseAmt($('salaryWifeInput').value);
+    const total = me + wife;
+    localStorage.setItem(`${KEY_SALARY_ME_PREFIX}${viewMonth}`, String(me));
+    localStorage.setItem(`${KEY_SALARY_WIFE_PREFIX}${viewMonth}`, String(wife));
+    localStorage.setItem(`${KEY_INCOME_PREFIX}${viewMonth}`, String(total));
     render();
-    showToast('수입을 저장했어요');
+    showToast(`총 예산 ${fmtWon(total)} 저장했어요`);
   });
 
   // Budget editor live preview + save
@@ -2198,9 +2338,17 @@
     if (!e.target.classList.contains('budget-input')) return;
     const n = parseAmt(e.target.value);
     e.target.value = n ? n.toLocaleString('ko-KR') : '';
+    const base = getLiveSalaryTotal();
     let sum = 0;
-    document.querySelectorAll('.budget-input').forEach(inp => { sum += parseAmt(inp.value); });
-    $('budgetTotalPreview').textContent = `합계 ${fmtWon(sum)}`;
+    document.querySelectorAll('.budget-input').forEach(inp => {
+      const amt = parseAmt(inp.value);
+      sum += amt;
+      const pctEl = document.querySelector(`[data-budget-pct="${inp.dataset.budgetCat}"]`);
+      if (pctEl) {
+        pctEl.textContent = base > 0 ? `총 예산의 ${fmtPctText(amt, base)}` : '월급 입력 시 % 표시';
+      }
+    });
+    updateBudgetSummaryLine(sum, base);
   });
   $('btnSaveBudgets').addEventListener('click', () => {
     document.querySelectorAll('.budget-input').forEach(inp => {
