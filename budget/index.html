@@ -1686,8 +1686,19 @@
 
   function applySyncData(data) {
     if (!data || typeof data !== 'object') return 0;
+    const keys = Object.keys(data);
+    if (keys.length === 0) return 0;
+    // Clear existing mb:* keys (except sync settings) so phone mirrors PC 100% identically
+    const toRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('mb:') && k !== KEY_SYNC_URL && k !== KEY_SYNC_AT) {
+        toRemove.push(k);
+      }
+    }
+    toRemove.forEach(k => localStorage.removeItem(k));
     let count = 0;
-    Object.keys(data).forEach(k => {
+    keys.forEach(k => {
       if (k === KEY_SYNC_URL || k === KEY_SYNC_AT) return;
       if (k.startsWith('mb:') || k === PORTFOLIO_STORAGE_KEY) {
         const v = data[k];
