@@ -1128,6 +1128,29 @@
   <section id="tabSettings" class="hidden">
     <div class="grid-main summary-grid">
       <div>
+        <div class="card" id="syncCard">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">PC ↔ 핸드폰 동기화</h2>
+              <div class="card-sub" id="syncStatusSub">구글 시트 연결 시 자동 동기화 · 파일 백업 가능</div>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:8px">
+            <label for="syncUrlInput">구글 시트 웹 앱 주소 (Apps Script URL)</label>
+            <input type="url" class="input" id="syncUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:8px">
+            <button type="button" class="btn-primary" id="btnSyncPush" style="flex:1;height:40px;font-size:13px">☁️ 지금 올리기</button>
+            <button type="button" class="btn-fill" id="btnSyncPull" style="flex:1;height:40px;font-size:13px">⬇️ 불러오기</button>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn-fill" id="btnJsonExport" style="flex:1;height:36px;font-size:12px">JSON 백업</button>
+            <button type="button" class="btn-fill" id="btnJsonImport" style="flex:1;height:36px;font-size:12px">JSON 불러오기</button>
+            <input type="file" id="jsonImportFile" accept="application/json,.json" style="display:none">
+          </div>
+          <p class="hint" id="syncLastText" style="margin-top:8px">PC에 적힌 내용 그대로 올려서 핸드폰에서 똑같이 불러올 수 있어요.</p>
+        </div>
+
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">이번 달 수입 · 총 예산</h2>
@@ -1573,6 +1596,106 @@
   const KEY_ASSET_INVEST_MANUAL = 'mb:asset-invest-manual';
   const KEY_ASSET_OTHER = 'mb:asset-other';
   const PORTFOLIO_STORAGE_KEY = 'pickle_asset_dashboard_v1';
+  const KEY_SYNC_URL = 'mb:sync-url';
+  const KEY_SYNC_AT = 'mb:sync-at';
+
+  function collectSyncData() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (k === KEY_SYNC_URL || k === KEY_SYNC_AT) continue;
+      if (k.startsWith('mb:') || k === PORTFOLIO_STORAGE_KEY) {
+        data[k] = localStorage.getItem(k);
+      }
+    }
+    return data;
+  }
+
+  function applySyncData(data) {
+    if (!data || typeof data !== 'object') return 0;
+    let count = 0;
+    Object.keys(data).forEach(k => {
+      if (k === KEY_SYNC_URL || k === KEY_SYNC_AT) return;
+      if (k.startsWith('mb:') || k === PORTFOLIO_STORAGE_KEY) {
+        const v = data[k];
+        if (v !== null && v !== undefined) {
+          localStorage.setItem(k, String(v));
+          count++;
+        }
+      }
+    });
+    return count;
+  }
+
+  function updateSyncStatusUI() {
+    const url = localStorage.getItem(KEY_SYNC_URL) || '';
+    const at = localStorage.getItem(KEY_SYNC_AT) || '';
+    if ($('syncUrlInput') && document.activeElement !== $('syncUrlInput')) {
+      $('syncUrlInput').value = url;
+    }
+    if ($('syncStatusSub')) {
+      $('syncStatusSub').textContent = url
+        ? '✅ 구글 시트 연결됨 · 버튼으로 즉시 동기화'
+        : '구글 시트 연결 시 자동 동기화 · 파일 백업 가능';
+    }
+    if ($('syncLastText')) {
+      $('syncLastText').textContent = at
+        ? `최근 동기화: ${at.replace('T', ' ').slice(0, 19)}`
+        : 'PC에 적힌 내용 그대로 올려서 핸드폰에서 똑같이 불러올 수 있어요.';
+    }
+  }
+
+  async function pushToCloud(silent) {
+    const url = (($('syncUrlInput') && $('syncUrlInput').value) || localStorage.getItem(KEY_SYNC_URL) || '').trim();
+    if (!url) {
+      if (!silent) showToast('먼저 Apps Script 웹 앱 주소를 붙여넣어 주세요');
+      return false;
+    }
+    localStorage.setItem(KEY_SYNC_URL, url);
+    try {
+      const payload = { data: collectSyncData() };
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!json || !json.ok) throw new Error((json && json.error) || '저장 실패');
+      localStorage.setItem(KEY_SYNC_AT, json.updatedAt || new Date().toISOString());
+      updateSyncStatusUI();
+      if (!silent) showToast(`☁️ 시트에 ${json.count || 0}개 항목 올렸어요!`);
+      return true;
+    } catch (err) {
+      if (!silent) showToast('올리기 실패 · URL/권한 확인 필요');
+      return false;
+    }
+  }
+
+  async function pullFromCloud(silent) {
+    const url = (($('syncUrlInput') && $('syncUrlInput').value) || localStorage.getItem(KEY_SYNC_URL) || '').trim();
+    if (!url) {
+      if (!silent) showToast('먼저 Apps Script 웹 앱 주소를 붙여넣어 주세요');
+      return false;
+    }
+    localStorage.setItem(KEY_SYNC_URL, url);
+    try {
+      const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
+      const json = await res.json();
+      if (!json || !json.ok) throw new Error('불러오기 실패');
+      const count = applySyncData(json.data);
+      if (count > 0) {
+        localStorage.setItem(KEY_SYNC_AT, json.updatedAt || new Date().toISOString());
+        render();
+      }
+      updateSyncStatusUI();
+      if (!silent) showToast(count > 0 ? `⬇️ ${count}개 항목 불러왔어요!` : '시트에 아직 저장된 데이터가 없어요');
+      return count > 0;
+    } catch (err) {
+      if (!silent) showToast('불러오기 실패 · URL/권한 확인 필요');
+      return false;
+    }
+  }
 
   function getPortfolioInvestAsset() {
     const raw = readJson(PORTFOLIO_STORAGE_KEY);
@@ -1642,23 +1765,11 @@
     $('emojiGroupSub').textContent = baseIncome > 0
       ? `월급 합계(${fmtWon(baseIncome)}) 기준 · 같은 이모지 묶음`
       : `총 예산(${fmtWon(totalBudget)}) 기준 · 같은 이모지 묶음`;
-    $('emojiGroupList').innerHTML = list.map(g => {
+    $('emojiGroupList').innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px">${list.map(g => {
       const pct = shareBase > 0 ? (g.amount / shareBase) * 100 : 0;
       const pctTxt = (Math.round(pct * 10) / 10) + '%';
-      const barW = Math.min(100, Math.max(0, pct));
-      return `
-        <div class="cat-row" style="cursor:default">
-          <span class="cat-emoji" style="width:32px;height:32px;font-size:22px;display:inline-flex;align-items:center;justify-content:center">${escHtml(g.emoji)}</span>
-          <div class="cat-body">
-            <div class="cat-top">
-              <span class="cat-name">${escHtml(g.names.join(' · '))}<span class="cat-pct-tag">${pctTxt}</span></span>
-              <span class="cat-nums">${fmtWon(g.amount)}</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill" style="width:${barW}%"></div></div>
-          </div>
-        </div>
-      `;
-    }).join('');
+      return `<div style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border-radius:999px;padding:8px 12px;font-size:14px;font-weight:700"><span>${escHtml(g.emoji)}</span><span style="color:var(--accent)">${pctTxt}</span></div>`;
+    }).join('')}</div>`;
   }
 
   function renderNetWorthCard(cats, catBudget, lt) {
@@ -2298,6 +2409,7 @@
     $('salaryMeInput').value = fmtNum(sal.me || (sal.wife === 0 && baseIncome > 0 ? baseIncome : 0));
     $('salaryWifeInput').value = fmtNum(sal.wife);
     const lt = getLoanTotals(viewMonth);
+    updateSyncStatusUI();
     renderEmojiGroupCard(cats, catBudget, baseIncome, totalBudget);
     renderNetWorthCard(cats, catBudget, lt);
     $('heroLoan').textContent = fmtWon(lt.totalPrincipal);
@@ -2749,6 +2861,41 @@
   });
   $('btnAddLoan').addEventListener('click', () => openLoanSheet(null));
   $('btnAddLoanQuick').addEventListener('click', () => openLoanSheet(null));
+  $('syncUrlInput').addEventListener('change', () => {
+    const v = ($('syncUrlInput').value || '').trim();
+    if (v) localStorage.setItem(KEY_SYNC_URL, v);
+    else localStorage.removeItem(KEY_SYNC_URL);
+    updateSyncStatusUI();
+  });
+  $('btnSyncPush').addEventListener('click', () => pushToCloud(false));
+  $('btnSyncPull').addEventListener('click', () => pullFromCloud(false));
+  $('btnJsonExport').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify({ app: 'monthly-budget', exportedAt: new Date().toISOString(), data: collectSyncData() }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `가계부_백업_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    showToast('JSON 백업 파일을 저장했어요');
+  });
+  $('btnJsonImport').addEventListener('click', () => $('jsonImportFile').click());
+  $('jsonImportFile').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        const count = applySyncData(parsed.data || parsed);
+        render();
+        showToast(`${count}개 항목을 그대로 불러왔어요!`);
+      } catch (err) {
+        showToast('백업 파일 형식이 맞지 않아요');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(f);
+  });
   $('btnEditAssets').addEventListener('click', () => {
     const pf = getPortfolioInvestAsset();
     const manualRaw = localStorage.getItem(KEY_ASSET_INVEST_MANUAL) || '';
