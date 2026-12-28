@@ -290,7 +290,7 @@
   }
   .hero-stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
   }
   .hero-stat {
@@ -1032,6 +1032,10 @@
           <div class="hero-stat-k">쓴 돈</div>
           <div class="hero-stat-v" id="heroSpent">0원</div>
         </div>
+        <button class="hero-stat" id="heroLoanBtn">
+          <div class="hero-stat-k" id="heroLoanK">잔여 대출</div>
+          <div class="hero-stat-v" id="heroLoan">0원</div>
+        </button>
       </div>
     </div>
 
@@ -1042,7 +1046,7 @@
             <h2 class="card-title">카테고리별 예산</h2>
             <div class="card-sub" id="budgetNote">기본 예시 예산 · 눌러서 바로 수정</div>
           </div>
-          <button class="btn-fill" id="btnAddCatQuick" style="height:34px;font-size:12px;padding:0 10px">
+          <button class="btn-fill" id="btnAddCatQuick" style="height:34px;font-size:12px;padding:0 12px;white-space:nowrap;flex-shrink:0">
             <svg class="glyph" width="14" height="14"><use href="#glyph-plus"></use></svg>
             항목 추가
           </button>
@@ -2037,6 +2041,10 @@
     $('salaryMeInput').value = fmtNum(sal.me || (sal.wife === 0 && baseIncome > 0 ? baseIncome : 0));
     $('salaryWifeInput').value = fmtNum(sal.wife);
     const lt = getLoanTotals(viewMonth);
+    $('heroLoan').textContent = fmtWon(lt.totalPrincipal);
+    $('heroLoanK').textContent = lt.count > 0 && lt.totalMonthly > 0
+      ? `잔여 대출 · 월 ${fmtWon(lt.totalMonthly)}`
+      : '잔여 대출';
     $('summaryLoanSub').textContent = lt.count > 0
       ? `총 잔여 ${fmtWon(lt.totalPrincipal)} · 월 ${fmtWon(lt.totalMonthly)}`
       : '대출을 넣으면 잔여 원금과 월 상환액이 자동 계산돼요';
@@ -2581,6 +2589,12 @@
     activeTab = 'settings';
     sessionStorage.setItem('mb_tab', activeTab);
     render();
+  });
+  $('heroLoanBtn').addEventListener('click', () => {
+    activeTab = 'settings';
+    sessionStorage.setItem('mb_tab', activeTab);
+    render();
+    setTimeout(() => $('loanList').scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
   });
 
   // Delegated clicks
