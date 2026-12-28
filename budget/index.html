@@ -335,7 +335,14 @@
     flex-direction: column;
     gap: 6px;
   }
+  .cat-row-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
   .cat-row {
+    flex: 1;
+    min-width: 0;
     width: 100%;
     display: flex;
     align-items: center;
@@ -1521,22 +1528,28 @@
     if (cats.length === 0) {
       $('catList').innerHTML = `<div class="empty"><strong>예산 항목이 없어요</strong>오른쪽 위 <b>+ 항목 추가</b>를 눌러<br>원하는 예산을 만들어 보세요.</div>`;
     } else {
-      $('catList').innerHTML = cats.map(c => {
+      $('catList').innerHTML = cats.map((c, idx) => {
         const b = catBudget[c.id];
         const s = catSpent[c.id];
         const cp = b > 0 ? Math.round((s / b) * 100) : (s > 0 ? 100 : 0);
         const stateCls = s > b ? 'over' : (cp >= 80 ? 'warn' : '');
         return `
-          <button class="cat-row" data-cat-edit="${escHtml(c.id)}">
-            ${catIconHtml(c, 32)}
-            <div class="cat-body">
-              <div class="cat-top">
-                <span class="cat-name">${escHtml(c.name)}</span>
-                <span class="cat-nums ${stateCls}">${s.toLocaleString('ko-KR')} <span class="dim">/ ${b.toLocaleString('ko-KR')}원</span></span>
-              </div>
-              <div class="bar-track"><div class="bar-fill ${stateCls}" style="width:${Math.min(100, cp)}%"></div></div>
+          <div class="cat-row-wrap">
+            <div class="budget-move-col">
+              <button type="button" class="budget-move-btn" data-cat-move="${escHtml(c.id)}" data-dir="-1" aria-label="위로 이동" ${idx === 0 ? 'disabled' : ''}>▲</button>
+              <button type="button" class="budget-move-btn" data-cat-move="${escHtml(c.id)}" data-dir="1" aria-label="아래로 이동" ${idx === cats.length - 1 ? 'disabled' : ''}>▼</button>
             </div>
-          </button>
+            <button type="button" class="cat-row" data-cat-edit="${escHtml(c.id)}">
+              ${catIconHtml(c, 32)}
+              <div class="cat-body">
+                <div class="cat-top">
+                  <span class="cat-name">${escHtml(c.name)}</span>
+                  <span class="cat-nums ${stateCls}">${s.toLocaleString('ko-KR')} <span class="dim">/ ${b.toLocaleString('ko-KR')}원</span></span>
+                </div>
+                <div class="bar-track"><div class="bar-fill ${stateCls}" style="width:${Math.min(100, cp)}%"></div></div>
+              </div>
+            </button>
+          </div>
         `;
       }).join('');
     }
