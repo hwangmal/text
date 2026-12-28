@@ -1054,6 +1054,16 @@
         <div class="cat-list" id="catList"></div>
       </div>
 
+      <div class="card" id="emojiGroupCard">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">이모지별 비중</h2>
+            <div class="card-sub" id="emojiGroupSub">같은 이모지 항목을 묶어 본 합계</div>
+          </div>
+        </div>
+        <div class="cat-list" id="emojiGroupList"></div>
+      </div>
+
       <div class="card" id="netWorthCard">
         <div class="card-head">
           <div>
@@ -1610,6 +1620,45 @@
       }
     });
     return total;
+  }
+
+  function renderEmojiGroupCard(cats, catBudget, baseIncome, totalBudget) {
+    const shareBase = baseIncome > 0 ? baseIncome : totalBudget;
+    const groups = new Map();
+    (cats || []).forEach(c => {
+      const em = c.emoji || suggestEmoji(c.name) || '🏷️';
+      const amt = catBudget[c.id] || 0;
+      const prev = groups.get(em) || { emoji: em, amount: 0, names: [] };
+      prev.amount += amt;
+      prev.names.push(c.name);
+      groups.set(em, prev);
+    });
+    const list = Array.from(groups.values()).sort((a, b) => b.amount - a.amount);
+    if (list.length === 0 || shareBase <= 0) {
+      $('emojiGroupCard').classList.add('hidden');
+      return;
+    }
+    $('emojiGroupCard').classList.remove('hidden');
+    $('emojiGroupSub').textContent = baseIncome > 0
+      ? `월급 합계(${fmtWon(baseIncome)}) 기준 · 같은 이모지 묶음`
+      : `총 예산(${fmtWon(totalBudget)}) 기준 · 같은 이모지 묶음`;
+    $('emojiGroupList').innerHTML = list.map(g => {
+      const pct = shareBase > 0 ? (g.amount / shareBase) * 100 : 0;
+      const pctTxt = (Math.round(pct * 10) / 10) + '%';
+      const barW = Math.min(100, Math.max(0, pct));
+      return `
+        <div class="cat-row" style="cursor:default">
+          <span class="cat-emoji" style="width:32px;height:32px;font-size:22px;display:inline-flex;align-items:center;justify-content:center">${escHtml(g.emoji)}</span>
+          <div class="cat-body">
+            <div class="cat-top">
+              <span class="cat-name">${escHtml(g.names.join(' · '))}<span class="cat-pct-tag">${pctTxt}</span></span>
+              <span class="cat-nums">${fmtWon(g.amount)}</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${barW}%"></div></div>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   function renderNetWorthCard(cats, catBudget, lt) {
@@ -2249,6 +2298,7 @@
     $('salaryMeInput').value = fmtNum(sal.me || (sal.wife === 0 && baseIncome > 0 ? baseIncome : 0));
     $('salaryWifeInput').value = fmtNum(sal.wife);
     const lt = getLoanTotals(viewMonth);
+    renderEmojiGroupCard(cats, catBudget, baseIncome, totalBudget);
     renderNetWorthCard(cats, catBudget, lt);
     $('heroLoan').textContent = fmtWon(lt.totalPrincipal);
     $('heroLoanK').textContent = lt.count > 0 && lt.totalMonthly > 0
