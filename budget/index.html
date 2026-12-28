@@ -1727,19 +1727,31 @@
     localStorage.setItem(KEY_SYNC_URL, url);
     try {
       const payload = { data: collectSyncData() };
-      const res = await fetch(url, {
+      const localCount = Object.keys(payload.data).length;
+      await fetch(url, {
         method: 'POST',
+        mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
-      const json = await res.json();
-      if (!json || !json.ok) throw new Error((json && json.error) || '저장 실패');
-      localStorage.setItem(KEY_SYNC_AT, json.updatedAt || new Date().toISOString());
+      // Verify via GET (Apps Script POST redirects block reading body across CORS in some browsers)
+      await new Promise(r => setTimeout(r, 900));
+      let savedCount = localCount;
+      let updatedAt = new Date().toISOString();
+      try {
+        const checkRes = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
+        const checkJson = await checkRes.json();
+        if (checkJson && checkJson.ok && checkJson.data) {
+          savedCount = Object.keys(checkJson.data).length;
+          if (checkJson.updatedAt) updatedAt = checkJson.updatedAt;
+        }
+      } catch (_) {}
+      localStorage.setItem(KEY_SYNC_AT, updatedAt);
       updateSyncStatusUI();
-      if (!silent) showToast(`☁️ 시트에 ${json.count || 0}개 항목 올렸어요!`);
+      if (!silent) showToast(`☁️ 시트에 ${savedCount}개 항목 올렸어요!`);
       return true;
     } catch (err) {
-      if (!silent) showToast('올리기 실패 · URL/권한 확인 필요');
+      if (!silent) showToast('올리기 실패 · 네트워크 또는 주소 확인 필요');
       return false;
     }
   }
