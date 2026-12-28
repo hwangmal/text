@@ -1406,6 +1406,23 @@
       <label for="assetOtherInput">기타 자산 (예금·보증금·부동산 등, 원)</label>
       <input type="text" inputmode="numeric" class="input amount-input" id="assetOtherInput" placeholder="예: 50,000,000">
     </div>
+    <div style="border-top:1px solid var(--line);margin:14px 0 12px;padding-top:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <label style="margin:0;font-weight:700">🚗 차량 자산 (자동 감가상각)</label>
+        <span class="hint" id="carTotalHint" style="margin:0">0원</span>
+      </div>
+      <div id="assetCarList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div>
+      <div class="input-row" style="margin-bottom:6px">
+        <input type="text" class="input" id="carNameInput" placeholder="차종 (예: 투싼 HEV)" style="height:40px;font-size:13px">
+        <input type="text" inputmode="numeric" class="input amount-input" id="carPriceInput" placeholder="구매가 (원)" style="height:40px;font-size:13px">
+      </div>
+      <div class="input-row" style="margin-bottom:6px">
+        <input type="number" class="input" id="carYearInput" placeholder="연식 (예: 2026)" min="1990" max="2035" style="height:40px;font-size:13px">
+        <input type="number" step="0.5" class="input" id="carRateInput" placeholder="연 감가율 % (기본 12)" value="12" min="0" max="50" style="height:40px;font-size:13px">
+      </div>
+      <button type="button" class="btn-fill" id="btnAddCar" style="width:100%;height:38px;font-size:13px">+ 차량 추가</button>
+      <p class="hint" style="margin-top:6px">매달 넘길 때마다 연 감가율(기본 연 12%)이 적용된 현재 잔존가치가 총자산·순자산에 자동 반영돼요.</p>
+    </div>
     <div class="field">
       <label>투자 대시보드 바로가기</label>
       <a class="btn-fill" href="https://hwangmal.github.io/text/" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;height:42px;font-size:13px;text-decoration:none;border-radius:12px">📈 내 투자 대시보드 열기</a>
@@ -1595,6 +1612,61 @@
   const KEY_CAT_YEARLY_PREFIX = 'mb:cat-yearly:';
   const KEY_ASSET_INVEST_MANUAL = 'mb:asset-invest-manual';
   const KEY_ASSET_OTHER = 'mb:asset-other';
+  const KEY_CAR_PREFIX = 'mb:car:';
+
+  function listCars() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(KEY_CAR_PREFIX)) {
+        const obj = readJson(k);
+        if (obj && obj.id && obj.name) out.push(obj);
+      }
+    }
+    return out.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  }
+
+  function getCarValueAtMonth(car, ym) {
+    const price = Number(car.price) || 0;
+    const year = Number(car.year) || Number((ym || '2026-12').slice(0, 4));
+    const rate = Math.max(0, Math.min(50, Number(car.rate !== undefined ? car.rate : 12)));
+    const curY = Number((ym || '2026-12').slice(0, 4));
+    const curM = Number((ym || '2026-12').slice(5, 7));
+    const ageMonths = Math.max(0, (curY - year) * 12 + (curM - 1));
+    const val = Math.round(price * Math.pow(1 - rate / 100, ageMonths / 12));
+    return { value: Math.max(0, val), ageMonths, rate };
+  }
+
+  function getCarTotals(ym) {
+    const cars = listCars();
+    let total = 0;
+    cars.forEach(c => { total += getCarValueAtMonth(c, ym).value; });
+    return { cars, total };
+  }
+
+  function renderAssetCarList() {
+    const wrap = $('assetCarList');
+    if (!wrap) return;
+    const { cars, total } = getCarTotals(viewMonth);
+    if ($('carTotalHint')) $('carTotalHint').textContent = `합계 ${fmtWon(total)}`;
+    if (cars.length === 0) {
+      wrap.innerHTML = `<div class="hint" style="margin:0">등록된 차량이 없어요. 아래에 차종·구매가·연식을 넣어 보세요.</div>`;
+      return;
+    }
+    wrap.innerHTML = cars.map(c => {
+      const st = getCarValueAtMonth(c, viewMonth);
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface-2);border-radius:10px;padding:8px 10px;font-size:12px">
+          <div>
+            <b>${escHtml(c.name)}</b> <span style="color:var(--ink-3)">(${c.year}년식 · 연 ${st.rate}% 감가)</span><br>
+            <span style="color:var(--accent);font-weight:700">${fmtWon(st.value)}</span>
+            <span style="color:var(--ink-3)"> / 구매 ${fmtWon(c.price)}</span>
+          </div>
+          <button type="button" class="btn-danger" data-del-car="${escHtml(c.id)}" style="height:28px;padding:0 10px;font-size:11px">삭제</button>
+        </div>
+      `;
+    }).join('');
+  }
   const PORTFOLIO_STORAGE_KEY = 'pickle_asset_dashboard_v1';
   const KEY_SYNC_URL = 'mb:sync-url';
   const KEY_SYNC_AT = 'mb:sync-at';
@@ -1785,8 +1857,9 @@
     const hasManualInvest = manualInvestRaw !== null && manualInvestRaw !== '';
     const investVal = hasManualInvest ? parseAmt(manualInvestRaw) : (pf.found ? pf.value : 0);
     const otherVal = parseAmt(localStorage.getItem(KEY_ASSET_OTHER) || '0');
+    const carTotals = getCarTotals(viewMonth);
     const savingAccum = getTotalSavingAccum(cats, catBudget);
-    const totalAssets = investVal + otherVal + savingAccum;
+    const totalAssets = investVal + otherVal + carTotals.total + savingAccum;
     const totalDebt = lt.totalPrincipal;
     const netWorth = totalAssets - totalDebt;
     if ($('heroNetWorth')) {
@@ -1805,6 +1878,7 @@
         <div style="display:flex;justify-content:space-between"><span style="color:var(--ink-3)">총자산</span><b>${fmtWon(totalAssets)}</b></div>
         <div style="display:flex;justify-content:space-between;padding-left:10px;font-size:12px;color:var(--ink-3)"><span>· 투자 자산 (${hasManualInvest ? '수동' : (pf.found ? '연동' : '미입력')})</span><span>${fmtWon(investVal)}</span></div>
         <div style="display:flex;justify-content:space-between;padding-left:10px;font-size:12px;color:var(--ink-3)"><span>· 누적 저축·투자 (가계부)</span><span>${fmtWon(savingAccum)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding-left:10px;font-size:12px;color:var(--ink-3)"><span>· 차량 가치 (자동 감가${carTotals.cars.length ? ` · ${carTotals.cars.length}대` : ''})</span><span>${fmtWon(carTotals.total)}</span></div>
         <div style="display:flex;justify-content:space-between;padding-left:10px;font-size:12px;color:var(--ink-3)"><span>· 기타 자산 (예금·보증금 등)</span><span>${fmtWon(otherVal)}</span></div>
         <div style="display:flex;justify-content:space-between;padding-top:4px;border-top:1px solid var(--line)"><span style="color:var(--ink-3)">총부채 (잔여 대출 합계)</span><b style="color:${totalDebt > 0 ? 'var(--danger)' : 'var(--ink-1)'}">${totalDebt > 0 ? '-' : ''}${fmtWon(totalDebt)}</b></div>
       </div>
@@ -2912,6 +2986,7 @@
     const otherRaw = localStorage.getItem(KEY_ASSET_OTHER) || '';
     $('assetInvestInput').value = manualRaw ? fmtNum(parseAmt(manualRaw)) : '';
     $('assetOtherInput').value = otherRaw ? fmtNum(parseAmt(otherRaw)) : '';
+    renderAssetCarList();
     $('assetLinkHint').textContent = pf.found
       ? `✅ 투자 대시보드(hwangmal.github.io/text)에서 ${fmtWon(pf.value)}${pf.count ? ` (${pf.count}종목)` : ''} 자동 연동 중이에요. 비워두면 자동 연동값이 쓰여요.`
       : '웹 버전(hwangmal.github.io/text/budget/)은 같은 도메인의 투자 대시보드 금액을 자동으로 읽어 와요. 피클 앱이나 다른 기기에서는 아래에 직접 넣으실 수 있어요.';
@@ -2933,6 +3008,32 @@
     closeSheet('assetBackdrop');
     render();
     showToast('투자 대시보드 자동 연동으로 돌렸어요');
+  });
+  $('btnAddCar').addEventListener('click', () => {
+    const name = ($('carNameInput').value || '').trim();
+    const price = parseAmt($('carPriceInput').value);
+    const year = parseInt($('carYearInput').value, 10) || Number(viewMonth.slice(0, 4));
+    const rate = parseFloat($('carRateInput').value);
+    const safeRate = Number.isFinite(rate) ? Math.max(0, Math.min(50, rate)) : 12;
+    if (!name || price <= 0) {
+      showToast('차종과 구매가를 입력해 주세요');
+      return;
+    }
+    const id = 'car_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    localStorage.setItem(KEY_CAR_PREFIX + id, JSON.stringify({ id, name, price, year, rate: safeRate, createdAt: Date.now() }));
+    $('carNameInput').value = '';
+    $('carPriceInput').value = '';
+    renderAssetCarList();
+    render();
+    showToast(`🚗 ${name} 추가 (연 ${safeRate}% 자동 감가)`);
+  });
+  $('assetCarList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-del-car]');
+    if (!btn) return;
+    localStorage.removeItem(KEY_CAR_PREFIX + btn.dataset.delCar);
+    renderAssetCarList();
+    render();
+    showToast('차량을 삭제했어요');
   });
   $('summaryLoanBody').addEventListener('click', e => {
     const btn = e.target.closest('[data-loan-edit]');
