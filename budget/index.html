@@ -2414,12 +2414,15 @@
       }
     }
 
-    const remain = totalBudget - totalExpense;
-    const pct = totalBudget > 0 ? Math.round((totalExpense / totalBudget) * 100) : 0;
+    const hasSalary = baseIncome > 0;
+    const remain = hasSalary ? (baseIncome - totalBudget) : (totalBudget - totalExpense);
+    const pct = hasSalary
+      ? Math.round((totalBudget / baseIncome) * 100)
+      : (totalBudget > 0 ? Math.round((totalExpense / totalBudget) * 100) : 0);
 
     $('heroRemain').innerHTML = `${Math.round(remain).toLocaleString('ko-KR')}<span class="unit">원</span>`;
     $('heroBarFill').style.width = `${Math.min(100, Math.max(0, pct))}%`;
-    $('heroPct').textContent = `${pct}% 사용`;
+    $('heroPct').textContent = hasSalary ? `${pct}% 배정` : `${pct}% 사용`;
 
     const statusEl = $('heroStatus');
     statusEl.className = 'hero-status';
@@ -2434,7 +2437,11 @@
     }
 
     const now = todayStr();
-    if (viewMonth === now.slice(0, 7)) {
+    if (hasSalary) {
+      $('heroDaily').textContent = remain >= 0
+        ? `배정 ${fmtWon(totalBudget)}${totalExpense > 0 ? ` · 지출 ${fmtWon(totalExpense)}` : ''}`
+        : `월급보다 ${fmtWon(Math.abs(remain))} 초과`;
+    } else if (viewMonth === now.slice(0, 7)) {
       const dim = daysInMonth(viewMonth);
       const dayNow = parseInt(now.slice(8, 10), 10);
       const daysLeft = Math.max(1, dim - dayNow + 1);
@@ -2446,7 +2453,7 @@
     }
 
     $('heroIncome').textContent = fmtWon(totalIncome);
-    $('heroBudget').textContent = fmtWon(totalBudget);
+    $('heroBudget').textContent = fmtWon(hasSalary ? baseIncome : totalBudget);
     if ($('heroSpent')) $('heroSpent').textContent = fmtWon(totalExpense);
 
     $('budgetNote').textContent = hasCustomBudget(viewMonth)
