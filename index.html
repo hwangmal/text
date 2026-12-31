@@ -1015,6 +1015,108 @@ table.holdings tfoot td:first-child { color: var(--muted); }
 .mood-note { margin: 0; padding: 0 16px 12px; font-size: 9.5px; line-height: 1.55; color: var(--muted-2); }
 .mood-note b { color: var(--muted); font-weight: 600; }
 
+/* --------------------------------------- 금융소득종합과세 2,000만 원 방어선 */
+.tax-card { overflow: hidden; }
+.tax-card .card-sub { white-space: normal; }
+.tax-body { padding: 0 16px 14px; display: grid; gap: 12px; }
+.tax-gauge {
+  display: grid; gap: 8px; padding: 12px 13px;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: linear-gradient(180deg, rgba(15, 23, 38, 0.85), rgba(11, 18, 32, 0.85));
+}
+.tax-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.tax-total { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.tax-total b { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; color: #f8fafc; word-break: break-all; }
+.tax-total span { font-size: 11px; color: var(--muted-2); }
+.tax-tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+.tax-tag.is-safe { color: #6ee7b7; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3); }
+.tax-tag.is-warn { color: #fcd34d; background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.32); }
+.tax-tag.is-over { color: #fca5a5; background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.36); }
+.tax-bar { position: relative; height: 10px; border-radius: 999px; background: #182234; overflow: hidden; }
+.tax-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; transition: width 0.25s ease; }
+.tax-gauge.is-safe .tax-bar i { background: linear-gradient(90deg, #38bdf8, #34d399); box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
+.tax-gauge.is-warn .tax-bar i { background: linear-gradient(90deg, #f59e0b, #fbbf24); box-shadow: 0 0 12px rgba(245, 158, 11, 0.35); }
+.tax-gauge.is-over .tax-bar i { background: linear-gradient(90deg, #ef4444, #f87171); box-shadow: 0 0 12px rgba(239, 68, 68, 0.4); }
+.tax-remain { font-size: 13px; font-weight: 700; color: #e2e8f0; }
+.tax-gauge.is-warn .tax-remain { color: #fcd34d; }
+.tax-gauge.is-over .tax-remain { color: #fca5a5; }
+.tax-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.tax-part {
+  font-size: 10px; color: var(--muted); padding: 3px 8px; border-radius: 8px;
+  border: 1px solid var(--border); background: rgba(11, 18, 32, 0.6); white-space: nowrap;
+}
+.tax-part b { color: var(--text-2); font-weight: 650; font-variant-numeric: tabular-nums; margin-left: 4px; }
+.tax-sub { font-size: 9.5px; color: var(--muted-2); }
+.tax-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tax-field { display: grid; gap: 5px; min-width: 0; }
+.tax-field > span { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+.tax-field > span em { font-style: normal; font-weight: 500; color: var(--muted-2); font-size: 9.5px; }
+.tax-input {
+  display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px;
+  background: #0a111d; border: 1px solid #22314a; border-radius: 10px; min-width: 0;
+}
+.tax-input:focus-within { border-color: rgba(56, 189, 248, 0.65); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12); }
+.tax-input input {
+  flex: 1 1 auto; min-width: 0; width: 100%; border: 0; background: transparent; outline: none;
+  color: #eaf1fa; font-size: 13px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+.tax-input input::-webkit-outer-spin-button,
+.tax-input input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.tax-input input::placeholder { color: #47566c; font-weight: 500; }
+.tax-input input:disabled { opacity: 0.45; }
+.tax-input em { font-style: normal; font-size: 10.5px; color: var(--muted-2); flex: none; }
+.tax-select {
+  height: 38px; width: 100%; min-width: 0; padding: 0 8px;
+  background: #0a111d; border: 1px solid #22314a; border-radius: 10px;
+  color: #eaf1fa; font-size: 12px; outline: none;
+}
+.tax-select:focus { border-color: rgba(56, 189, 248, 0.65); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12); }
+.tax-select:disabled { opacity: 0.45; }
+.tax-calc { display: grid; gap: 10px; padding-top: 12px; border-top: 1px dashed rgba(30, 41, 59, 0.9); }
+.tax-calc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.tax-calc-head h4 { margin: 0; font-size: 12px; font-weight: 650; color: #dbe4f0; }
+.tax-seg { display: inline-flex; border: 1px solid var(--border-2); border-radius: 9px; overflow: hidden; }
+.tax-seg button { border: 0; background: #0f1622; color: var(--muted); font-size: 11px; font-weight: 600; padding: 6px 10px; }
+.tax-seg button + button { border-left: 1px solid var(--border-2); }
+.tax-seg button:hover { color: #cbd5e1; }
+.tax-seg button.is-on { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+.tax-calc-fields { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }
+.tax-result {
+  display: grid; gap: 8px; padding: 11px 12px; border-radius: 12px;
+  border: 1px solid var(--border); background: rgba(10, 17, 29, 0.75);
+}
+.tax-result.is-idle { border-style: dashed; }
+.tax-empty { margin: 0; font-size: 11px; line-height: 1.55; color: var(--muted-2); }
+.tax-res-main { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.tax-res-gain { display: grid; gap: 2px; }
+.tax-res-gain span { font-size: 10px; color: var(--muted-2); }
+.tax-res-gain b { font-size: 19px; font-weight: 750; letter-spacing: -0.02em; word-break: break-all; }
+.tax-res-gain b.up { color: #fca5a5; }
+.tax-res-gain b.down { color: #93c5fd; }
+.tax-res-gain b.flat { color: #e2e8f0; }
+.tax-res-tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+.tax-res-tag.is-etf_overseas { color: #7dd3fc; background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.28); }
+.tax-res-tag.is-us_stock { color: #fcd34d; background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.32); }
+.tax-res-tag.is-kr_stock { color: #cbd5e1; background: rgba(148, 163, 184, 0.12); border-color: rgba(148, 163, 184, 0.3); }
+.tax-res-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 10.5px; color: var(--muted); }
+.tax-res-meta b { color: var(--text-2); font-weight: 650; }
+.tax-lots { list-style: none; margin: 0; padding: 6px 0 0; display: grid; gap: 0; border-top: 1px dashed rgba(30, 41, 59, 0.8); }
+.tax-lots li {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  font-size: 10.5px; color: var(--muted); padding: 3px 0; border-bottom: 1px dashed rgba(30, 41, 59, 0.55);
+}
+.tax-lots li:last-child { border-bottom: 0; }
+.tax-lots b { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tax-lots b.up { color: var(--up); }
+.tax-lots b.down { color: var(--down); }
+.tax-warn { font-size: 10px; line-height: 1.5; color: #fcd34d; }
+.tax-treatment { display: grid; gap: 7px; font-size: 10.5px; line-height: 1.55; color: var(--muted); }
+.tax-treatment b { color: #e2e8f0; font-weight: 650; }
+.tax-notes { margin: 0; font-size: 10px; line-height: 1.65; color: var(--muted-2); }
+.tax-notes b { color: var(--muted); font-weight: 600; }
+.tax-apply { justify-self: start; height: 30px; padding: 0 11px; }
+
 /* ================================================================ 반응형 */
 @media (max-width: 1180px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1028,6 +1130,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   .donut-grid .chart-card:last-child .legend { max-width: 300px; }
 }
 @media (max-width: 900px) {
+  .tax-calc-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .topbar-inner { padding: 10px 14px; gap: 10px; }
   .main { padding: 14px 14px 32px; }
   .account-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1051,6 +1154,11 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   .btn-group-label { display: none; }
 
   .kpi-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .tax-body { padding: 0 12px 12px; }
+  .tax-fields, .tax-calc-fields { grid-template-columns: minmax(0, 1fr); }
+  .tax-input, .tax-select { height: 42px; }
+  .tax-input input, .tax-select { font-size: 16px; }
+  .tax-total b { font-size: 21px; }
   .mood-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 12px 10px; }
   .mood { padding: 9px 11px 8px; }
   .mood-main b { font-size: 20px; }
@@ -1187,6 +1295,9 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   PD.STORAGE_KEY = 'pickle_asset_dashboard_v1' + PD.keySuffix;
   PD.SYNC_KEY = 'pickle_asset_sync_cfg_v1' + PD.keySuffix;
   PD.QUOTES_KEY = 'pickle_asset_quotes_v1' + PD.keySuffix;
+  /* 금융소득종합과세(2,000만 원) 방어선 · 매도 방식 참고 계산기 전용 보조 키.
+     본 기록(pickle_asset_dashboard_v1)과 분리되어 있어 기존 보유·거래 기록 형식을 건드리지 않습니다. */
+  PD.TAX_KEY = 'pickle_asset_tax_extra_v1' + PD.keySuffix;
 
   PD.TAGS = ['성장', '배당', '현금', '크립토', '기타'];
   PD.TAG_COLOR = {
@@ -1509,6 +1620,196 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       }
     };
   })();
+
+  /* -------------------------------------- 금융소득종합과세 2,000만 원 방어선
+     · 올해 기록된 배당(state.dividends) + 수기 기타 이자·배당 + 추가 매도 예상 과표차익
+     · 연 2,000만 원 초과 여부, 남은 여유, 매도 방식(가중평균/FIFO) 참고 계산
+     · 설정은 PD.TAX_KEY(프로필별 접미사 포함)에 따로 저장해 본 기록을 건드리지 않습니다. */
+  PD.TAX_LIMIT = 20000000;
+  PD.TAX_KINDS = {
+    etf_overseas: { label: '국내상장 해외 ETF', hint: '2,000만 원 합산', short: '2,000만 원 합산 대상', counts: true },
+    us_stock: { label: '해외주식 직투', hint: '양도세 22% 별도', short: '양도세 별도 · 합산 제외', counts: false },
+    kr_stock: { label: '국내 일반 주식', hint: '매매차익 비과세', short: '비과세 · 합산 제외', counts: false }
+  };
+  PD.taxNormalize = function (raw) {
+    raw = raw && typeof raw === 'object' ? raw : {};
+    var s = raw.sale && typeof raw.sale === 'object' ? raw.sale : {};
+    return {
+      v: 1,
+      otherIncome: Math.max(0, PD.num(raw.otherIncome)),
+      extraGain: Math.max(0, PD.num(raw.extraGain)),
+      sale: {
+        holdingId: typeof s.holdingId === 'string' ? s.holdingId : '',
+        qty: Math.max(0, PD.num(s.qty)),
+        price: Math.max(0, PD.num(s.price)),
+        method: s.method === 'fifo' ? 'fifo' : 'avg',
+        kind: PD.TAX_KINDS[s.kind] ? s.kind : ''
+      }
+    };
+  };
+  PD.taxLoad = function () {
+    try {
+      var raw = window.localStorage.getItem(PD.TAX_KEY);
+      return raw ? PD.taxNormalize(JSON.parse(raw)) : PD.taxNormalize(null);
+    } catch (e) { return PD.taxNormalize(null); }
+  };
+  PD.taxSave = function (tx) {
+    try { window.localStorage.setItem(PD.TAX_KEY, JSON.stringify(tx)); return true; }
+    catch (e) { return false; }
+  };
+  /* 종목 이름·시장으로 과세 유형을 추정합니다(사용자가 계산기에서 바꿀 수 있음). */
+  PD.guessTaxKind = function (h) {
+    if (!h) return 'kr_stock';
+    if (h.market === 'US' || h.market === 'JP') return 'us_stock';
+    if (h.market === 'KR') {
+      var s = String(h.name || '') + ' ' + String(h.ticker || '');
+      if (/(미국|나스닥|S&P|다우|일본|니케이|Nikkei|중국|차이나|항셍|홍콩|인도|인도네시아|베트남|유로|유럽|선진|신흥|해외|글로벌|반도체|필라델피아|달러|금선물|은선물|원유|WTI|채권|국채|통안|회사채|머니마켓|CD금리|KOFR|단기)/i.test(s)) return 'etf_overseas';
+      return 'kr_stock';
+    }
+    return 'kr_stock';
+  };
+  PD.taxSummary = function (state, tx) {
+    tx = tx || PD.taxNormalize(null);
+    var year = String(new Date().getFullYear());
+    var divs = (state.dividends || []).filter(function (d) { return String(d.date || '').slice(0, 4) === year; });
+    var divSum = 0, divFrom = 'none';
+    if (divs.length) {
+      divSum = divs.reduce(function (a, d) { return a + PD.num(d.amount); }, 0);
+      divFrom = 'dividends';
+    } else {
+      var mDiv = (state.monthly || []).filter(function (m) { return String(m.ym || '').slice(0, 4) === year; });
+      var mSum = mDiv.reduce(function (a, m) { return a + PD.num(m.dividend); }, 0);
+      if (mSum > 0) { divSum = mSum; divFrom = 'monthly'; }
+    }
+    var limit = PD.TAX_LIMIT;
+    var other = PD.num(tx.otherIncome), extra = PD.num(tx.extraGain);
+    var total = divSum + other + extra;
+    var pct = limit > 0 ? (total / limit) * 100 : 0;
+    var st = total > limit ? 'over' : (pct >= 80 ? 'warn' : 'safe');
+    return { year: year, divSum: divSum, divFrom: divFrom, divCount: divs.length, other: other, extra: extra, total: total, limit: limit, pct: pct, remain: limit - total, state: st };
+  };
+  PD.taxFx = function (market, fx) {
+    fx = fx || {};
+    if (market === 'US') return PD.num(fx.usdKrw, 1336.5);
+    if (market === 'JP') return PD.num(fx.jpy100Krw, 837.54) / 100;
+    return 1;
+  };
+  /* 매도 수량·단가를 넣었을 때의 예상 실현차익(원화 환산)과 세금 참고값.
+     FIFO: 기록된 매수 거래를 날짜순으로 쌓고, 이미 기록된 매도로 앞에서부터 소진한 뒤,
+          이번 매도 수량만큼 앞선(오래된) 로트부터 소진합니다.
+     가중평균: 보유 평단가(h.avg = 이동평균) 기준. 기록된 매수가 없으면 보유 평단가를 그대로 씁니다. */
+  PD.taxCalc = function (state, tx) {
+    var s = (tx && tx.sale) || {};
+    var h = (state.holdings || []).filter(function (x) { return x.id === s.holdingId && x.kind !== 'cash'; })[0];
+    if (!h) return { empty: true };
+    var kind = PD.TAX_KINDS[s.kind] ? s.kind : PD.guessTaxKind(h);
+    var km = PD.TAX_KINDS[kind];
+    var method = s.method === 'fifo' ? 'fifo' : 'avg';
+    var fx = PD.taxFx(h.market, state.fx);
+    var holdQty = PD.num(h.qty);
+    var sellPrice = PD.num(s.price) > 0 ? PD.num(s.price) : PD.num(h.price);
+    var sellQty = PD.num(s.qty);
+
+    var entries = (state.trades || []).map(function (t, i) { return { t: t, i: i }; })
+      .filter(function (o) {
+        var t = o.t;
+        return t && t.holdingId === h.id && (t.type === 'buy' || t.type === 'sell') && PD.num(t.qty) > 0;
+      })
+      .sort(function (a, b) {
+        var da = String(a.t.date || ''), db = String(b.t.date || '');
+        if (da !== db) return da < db ? -1 : 1;
+        return a.i - b.i;
+      })
+      .map(function (o) { return o.t; });
+    var buys = entries.filter(function (t) { return t.type === 'buy'; });
+    var sells = entries.filter(function (t) { return t.type === 'sell'; });
+
+    var res = {
+      empty: false, idle: false, holding: h, kind: kind, kindMeta: km, method: method, fx: fx,
+      holdQty: holdQty, sellQty: sellQty, sellQtyUsed: 0, sellPrice: sellPrice,
+      avgUsed: PD.num(h.avg), avgSrc: '보유 평단가', lots: [], gainNative: 0, gainKrw: 0,
+      buyCount: buys.length, sellCount: sells.length, warnings: [], capGainTax: 0, taxable: km.counts
+    };
+
+    if (sellQty <= 0 || sellPrice <= 0) { res.idle = true; return res; }
+
+    var useQty = sellQty;
+    if (useQty > holdQty + 1e-9) {
+      useQty = Math.max(0, holdQty);
+      res.warnings.push('보유 수량 ' + holdQty.toLocaleString('ko-KR') + '주보다 많아 보유 수량만큼만 계산했어요.');
+    }
+    res.sellQtyUsed = useQty;
+
+    if (method === 'avg') {
+      var avg = PD.num(h.avg);
+      if (!(avg > 0) && buys.length) {
+        var bq = 0, bc = 0;
+        buys.forEach(function (t) { bq += PD.num(t.qty); bc += PD.num(t.qty) * PD.num(t.price); });
+        if (bq > 0) { avg = bc / bq; res.avgSrc = '기록된 매수 가중평균'; }
+      }
+      res.avgUsed = avg;
+      res.gainNative = (sellPrice - avg) * useQty;
+    } else {
+      var lots = [];
+      entries.forEach(function (t) {
+        var q = PD.num(t.qty);
+        if (t.type === 'buy') {
+          lots.push({ date: String(t.date || ''), qty: q, price: PD.num(t.price), left: q });
+        } else {
+          var need = q;
+          for (var i = 0; i < lots.length && need > 1e-9; i++) {
+            var take = Math.min(lots[i].left, need);
+            lots[i].left -= take;
+            need -= take;
+          }
+        }
+      });
+      lots = lots.filter(function (l) { return l.left > 1e-9; });
+      var leftSum = lots.reduce(function (a, l) { return a + l.left; }, 0);
+      if (leftSum < holdQty - 1e-9) {
+        var gap = holdQty - leftSum;
+        lots.unshift({ date: '', qty: gap, price: PD.num(h.avg), left: gap, synthetic: true });
+        if (buys.length) res.warnings.push('기록된 매수가 보유 수량보다 적어 차이 ' + gap.toLocaleString('ko-KR') + '주는 기존 보유분으로 보고 평단가로 채웠어요.');
+      } else if (leftSum > holdQty + 1e-9) {
+        var excess = leftSum - holdQty;
+        for (var j = lots.length - 1; j >= 0 && excess > 1e-9; j--) {
+          var cut = Math.min(lots[j].left, excess);
+          lots[j].left -= cut;
+          excess -= cut;
+        }
+        lots = lots.filter(function (l) { return l.left > 1e-9; });
+        res.warnings.push('기록된 매수가 보유 수량보다 많아 최신 매수분에서 보유 수량에 맞춰 줄였어요.');
+      }
+      var need2 = useQty, cost = 0, got = 0;
+      lots.forEach(function (l) {
+        if (need2 <= 1e-9) return;
+        var take2 = Math.min(l.left, need2);
+        if (take2 <= 0) return;
+        l.left -= take2;
+        need2 -= take2;
+        got += take2;
+        cost += take2 * l.price;
+        res.lots.push({
+          date: l.date, qty: take2, price: l.price, label: l.synthetic ? '기존 보유분(평단가)' : '매수',
+          gainNative: (sellPrice - l.price) * take2
+        });
+      });
+      if (need2 > 1e-9) {
+        got += need2;
+        cost += need2 * PD.num(h.avg);
+        res.lots.push({ date: '', qty: need2, price: PD.num(h.avg), label: '기존 보유분(평단가)', gainNative: (sellPrice - PD.num(h.avg)) * need2 });
+      }
+      res.avgUsed = got > 0 ? cost / got : PD.num(h.avg);
+      res.avgSrc = 'FIFO 소진 로트 가중평균';
+      res.gainNative = sellPrice * got - cost;
+      if (!buys.length) res.warnings.push('기록된 매수 거래가 없어 보유 평단가를 한 덩어리로 놓고 계산했어요.');
+    }
+
+    res.gainKrw = Math.round(res.gainNative * fx);
+    res.lots.forEach(function (l) { l.gainKrw = Math.round(l.gainNative * fx); });
+    if (kind === 'us_stock') res.capGainTax = Math.round(Math.max(0, res.gainKrw - 2500000) * 0.22);
+    return res;
+  };
 
   /* ----------------------------------------------------------------- calc */
   PD.calc = function (state) {
@@ -2269,6 +2570,143 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       '</section>';
   };
 
+  /* ---------------------------------- 금융소득종합과세(연 2,000만 원) 방어선 */
+  function taxGaugeInner(state, tx) {
+    var s = PD.taxSummary(state, tx);
+    var label = s.state === 'over' ? '초과 · 신고 대상' : s.state === 'warn' ? '주의 (80% 이상)' : '여유';
+    var width = PD.clamp(s.pct, 0, 100);
+    var remainHtml = s.total <= s.limit
+      ? '<div class="tax-remain">내년 5월 종소세 기준까지 ' + fmt.won(s.remain) + ' 남음</div>'
+      : '<div class="tax-remain">2,000만 원 초과 (+' + fmt.won(-s.remain) + ') · 내년 5월 종소세 신고 대상</div>';
+    var divNote = s.divFrom === 'dividends'
+      ? s.year + '년 배당 기록 ' + s.divCount + '건 자동 합산'
+      : s.divFrom === 'monthly' ? s.year + '년 월별 기록의 배당 칸 합산' : s.year + '년 기록된 배당 없음';
+    return '' +
+      '<div class="tax-gauge is-' + s.state + '">' +
+        '<div class="tax-top">' +
+          '<div class="tax-total"><b>' + fmt.won(s.total) + '</b><span>/ 20,000,000원 · ' + s.pct.toFixed(1) + '%</span></div>' +
+          '<span class="tax-tag is-' + s.state + '">' + label + '</span>' +
+        '</div>' +
+        '<div class="tax-bar" role="progressbar" aria-label="2,000만 원 대비 진행률" aria-valuemin="0" aria-valuemax="20000000" aria-valuenow="' + Math.round(s.total) + '">' +
+          '<i style="width:' + width.toFixed(1) + '%"></i>' +
+        '</div>' +
+        remainHtml +
+        '<div class="tax-parts">' +
+          '<span class="tax-part">올해 기록 배당<b>' + fmt.won(s.divSum) + '</b></span>' +
+          '<span class="tax-part">기타 이자·배당 소득<b>' + fmt.won(s.other) + '</b></span>' +
+          '<span class="tax-part">추가 매도 예상 과표차익<b>' + fmt.won(s.extra) + '</b></span>' +
+        '</div>' +
+        '<div class="tax-sub">' + divNote + ' · 배당 기록은 대시보드의 배당 기록에서 ' + s.year + '년 것만 더해요.</div>' +
+      '</div>';
+  }
+
+  function taxResultInner(state, tx) {
+    var r = PD.taxCalc(state, tx);
+    if (r.empty) {
+      return '<div class="tax-result is-idle"><p class="tax-empty">종목을 고르고 매도 수량·단가를 넣으면 예상 실현차익과 세금을 계산해요. 기록해 둔 매수 거래가 있으면 그 단가로 선입선출(FIFO) 계산도 해 줘요.</p></div>';
+    }
+    var h = r.holding;
+    if (r.idle) {
+      return '<div class="tax-result is-idle"><p class="tax-empty">' + esc(h.name) + ' · 보유 ' + fmt.qty(r.holdQty) + '주 · 평단 ' + fmt.avg(h) +
+        (r.buyCount ? ' · 기록된 매수 ' + r.buyCount + '건' : ' · 기록된 매수 거래 없음(보유 평단가 사용)') +
+        '<br>매도 수량과 단가를 넣으면 ' + (r.method === 'fifo' ? '선입선출(FIFO)' : '가중평균(이동평균)') + ' 방식으로 계산돼요.</p></div>';
+    }
+    var cls = fmt.signClass(r.gainKrw);
+    var gainTxt = (r.gainKrw > 0 ? '+' : '') + fmt.won(r.gainKrw);
+    var lotsHtml = '';
+    if (r.method === 'fifo' && r.lots.length) {
+      lotsHtml = '<ul class="tax-lots">' + r.lots.map(function (l) {
+        return '<li><span>' + (l.date ? esc(l.date) + ' ' : '') + esc(l.label) + ' · ' + fmt.qty(l.qty) + '주 @ ' + fmt.money(l.price, h.market) + '</span>' +
+          '<b class="' + fmt.signClass(l.gainKrw) + '">' + (l.gainKrw > 0 ? '+' : '') + fmt.won(l.gainKrw) + '</b></li>';
+      }).join('') + '</ul>';
+    }
+    var treat = '';
+    if (r.kind === 'etf_overseas') {
+      treat = '<div><b>국내상장 해외 ETF · 2,000만 원 합산 대상</b>이에요. 실제 과세표준은 매매차익과 과표기준가 증분 중 <b>적은 금액</b>이에요(증권사는 보통 이동평균법으로 자동 계산).</div>' +
+        (r.gainKrw > 0 ? '<button type="button" class="mini-btn tax-apply" data-action="tax-apply">이 과표차익을 위 게이지에 반영</button>' : '');
+    } else if (r.kind === 'us_stock') {
+      treat = '<div><b>해외주식 직투 · 양도소득세 별도(2,000만 원 미합산)</b></div>' +
+        '<div>예상 양도소득세 <b>' + fmt.won(r.gainKrw > 0 ? r.capGainTax : 0) + '</b>' +
+          (r.gainKrw > 0 ? ' (차익에서 연 250만 원 공제 후 22% — 공제를 이 거래에 전부 적용한 단순 계산)' : ' (차익이 없어 양도세 없음)') + '</div>' +
+        '<div>2,000만 원 게이지에는 이 종목의 <b>배당금만</b> 합산돼요.</div>';
+    } else {
+      treat = '<div><b>국내 일반 주식 · 소액주주 매매차익 비과세</b> — 이 차익은 2,000만 원 게이지에 합산되지 않아요.</div>';
+    }
+    return '' +
+      '<div class="tax-result">' +
+        '<div class="tax-res-main">' +
+          '<div class="tax-res-gain"><span>예상 실현차익 (원화 환산)</span><b class="' + cls + '">' + gainTxt + '</b></div>' +
+          '<span class="tax-res-tag is-' + r.kind + '">' + esc(r.kindMeta.short) + '</span>' +
+        '</div>' +
+        '<div class="tax-res-meta">' +
+          '<span>' + (r.method === 'fifo' ? '선입선출(FIFO)' : '가중평균(이동평균)') + ' 평단 <b>' + fmt.money(r.avgUsed, h.market) + '</b></span>' +
+          '<span>' + fmt.qty(r.sellQtyUsed) + '주 @ <b>' + fmt.money(r.sellPrice, h.market) + '</b></span>' +
+          (h.market !== 'KR' ? '<span>환율 <b>' + fmt.num(r.fx, 2) + '원</b> 적용</span>' : '') +
+          '<span>' + (r.buyCount ? '기록된 매수 ' + r.buyCount + '건' + (r.sellCount ? ' · 매도 ' + r.sellCount + '건' : '') : '기록된 매수 없음 → 보유 평단가') + '</span>' +
+        '</div>' +
+        lotsHtml +
+        (r.warnings.length ? '<div class="tax-warn">' + r.warnings.map(esc).join(' ') + '</div>' : '') +
+        '<div class="tax-treatment">' + treat + '</div>' +
+      '</div>';
+  }
+
+  function taxCard(state, c, u) {
+    var tx = (u && u.tax) || PD.taxNormalize(null);
+    var list = (state.holdings || []).filter(function (h) { return h.kind !== 'cash'; });
+    var sale = tx.sale || {};
+    var selH = list.filter(function (h) { return h.id === sale.holdingId; })[0] || null;
+    var kind = sale.kind || (selH ? PD.guessTaxKind(selH) : 'etf_overseas');
+    var holdOpts = '<option value="">종목을 고르세요</option>' + list.map(function (h) {
+      return '<option value="' + esc(h.id) + '"' + (selH && selH.id === h.id ? ' selected' : '') + '>' + esc(h.name) + (h.ticker ? ' (' + esc(h.ticker) + ')' : '') + '</option>';
+    }).join('');
+    var kindOpts = ['etf_overseas', 'us_stock', 'kr_stock'].map(function (k) {
+      return '<option value="' + k + '"' + (kind === k ? ' selected' : '') + '>' + PD.TAX_KINDS[k].label + ' · ' + PD.TAX_KINDS[k].hint + '</option>';
+    }).join('');
+    var curLabel = !selH ? '' : selH.market === 'US' ? '달러' : selH.market === 'JP' ? '엔' : '원';
+    var numVal = function (n) { return PD.num(n) > 0 ? String(PD.num(n)) : ''; };
+
+    return '' +
+      '<section class="card tax-card" aria-label="금융소득종합과세 2,000만 원 방어선">' +
+        '<div class="card-head">' +
+          '<div class="ch-left"><h3>금융소득종합과세 2,000만 원 방어선</h3>' +
+            '<span class="card-sub">이자·배당 + 국내상장 해외 ETF 매도 과표차익 합계가 연 2,000만 원을 넘으면 내년 5월 종합소득세 신고·합산 대상이에요</span></div>' +
+        '</div>' +
+        '<div class="tax-body">' +
+          '<div id="tax-gauge-live">' + taxGaugeInner(state, tx) + '</div>' +
+          '<div class="tax-fields">' +
+            '<label class="tax-field"><span>기타 이자·배당 소득 <em>(은행 이자, 해외 배당 등 직접 입력)</em></span>' +
+              '<div class="tax-input"><input type="number" inputmode="numeric" min="0" step="any" data-tax="otherIncome" value="' + numVal(tx.otherIncome) + '" placeholder="0" aria-label="기타 이자·배당 소득"><em>원</em></div></label>' +
+            '<label class="tax-field"><span>추가 매도 예상 과표차익 <em>(아래 계산 결과를 넣거나 직접 입력)</em></span>' +
+              '<div class="tax-input"><input type="number" inputmode="numeric" min="0" step="any" data-tax="extraGain" value="' + numVal(tx.extraGain) + '" placeholder="0" aria-label="추가 매도 예상 과표차익"><em>원</em></div></label>' +
+          '</div>' +
+          '<div class="tax-calc">' +
+            '<div class="tax-calc-head">' +
+              '<h4>매도 방식(평균단가 vs 선입선출) 참고 계산</h4>' +
+              '<div class="tax-seg" role="group" aria-label="매도 방식">' +
+                '<button type="button" class="' + (sale.method === 'fifo' ? '' : 'is-on') + '" data-action="tax-method" data-method="avg" aria-pressed="' + (sale.method === 'fifo' ? 'false' : 'true') + '">가중평균(이동평균)</button>' +
+                '<button type="button" class="' + (sale.method === 'fifo' ? 'is-on' : '') + '" data-action="tax-method" data-method="fifo" aria-pressed="' + (sale.method === 'fifo' ? 'true' : 'false') + '">선입선출(FIFO)</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="tax-calc-fields">' +
+              '<label class="tax-field"><span>종목</span><select class="tax-select" data-tax-select="holding" aria-label="매도할 종목">' + holdOpts + '</select></label>' +
+              '<label class="tax-field"><span>매도 수량</span><div class="tax-input"><input type="number" inputmode="decimal" min="0" step="any" data-tax="saleQty" value="' + numVal(sale.qty) + '" placeholder="0" aria-label="매도 수량"' + (selH ? '' : ' disabled') + '></div></label>' +
+              '<label class="tax-field"><span>매도 단가' + (curLabel ? ' <em>(' + curLabel + ')</em>' : '') + '</span><div class="tax-input"><input type="number" inputmode="decimal" min="0" step="any" data-tax="salePrice" value="' + (selH ? numVal(sale.price > 0 ? sale.price : selH.price) : '') + '" placeholder="0" aria-label="매도 단가"' + (selH ? '' : ' disabled') + '></div></label>' +
+              '<label class="tax-field"><span>과세 유형</span><select class="tax-select" data-tax-select="kind" aria-label="과세 유형"' + (selH ? '' : ' disabled') + '>' + kindOpts + '</select></label>' +
+            '</div>' +
+            '<div id="tax-result-live">' + taxResultInner(state, tx) + '</div>' +
+          '</div>' +
+          '<p class="tax-notes"><b>참고 —</b> 국내상장 해외 ETF(일반계좌)는 매매차익과 과표기준가 증분 중 <b>적은 금액</b>이 금융소득 2,000만 원에 합산돼요(증권사 대부분 이동평균법 자동). 해외주식 직투는 <b>양도소득세 22%(연 250만 원 공제)</b>를 따로 내고 2,000만 원 합산에는 배당금만 들어가요(대부분 선입선출법 기본). 국내 일반 주식은 소액주주 매매차익이 비과세라 합산되지 않아요.</p>' +
+        '</div>' +
+      '</section>';
+  }
+
+  ui.paintTax = function (state, tx) {
+    var g = document.getElementById('tax-gauge-live');
+    if (g) g.innerHTML = taxGaugeInner(state, tx);
+    var r = document.getElementById('tax-result-live');
+    if (r) r.innerHTML = taxResultInner(state, tx);
+  };
+
   /* -------------------------------------------------------------- KPI 카드 */
   function kpiCards(state, c) {
     var cashValue = c.rows.filter(function (r) { return r.h.tag === '현금'; }).reduce(function (a, r) { return a + r.value; }, 0);
@@ -2546,7 +2984,7 @@ table.holdings tfoot td:first-child { color: var(--muted); }
 
   /* -------------------------------------------------------------- 전체 */
   ui.app = function (state, c, u) {
-    return header(state, c, u) + '<main class="main">' + banner(state) + ui.marketMood(u) + kpiCards(state, c) + donutCards(state, c) + trendCard(state, c) +
+    return header(state, c, u) + '<main class="main">' + banner(state) + ui.marketMood(u) + kpiCards(state, c) + taxCard(state, c, u) + donutCards(state, c) + trendCard(state, c) +
       accountAndTreemap(state, c, u) + holderTable(state, c, u) +
       '<footer class="foot">' +
         '<p><b>기록은 이 브라우저에 자동 저장됩니다.</b> localStorage 키 <code>' + esc(PD.STORAGE_KEY) + '</code>' +
@@ -3573,6 +4011,16 @@ table.holdings tfoot td:first-child { color: var(--muted); }
     indAt: '',
     sync: { busy: false, error: false, text: '' }
   };
+  /* 금융소득 2,000만 원 방어선·매도 방식 계산기 설정(본 기록과 분리된 키에 저장) */
+  var tax = PD.taxLoad();
+  ui.tax = tax;
+  var taxSaveTimer = null;
+  function saveTaxNow() { clearTimeout(taxSaveTimer); PD.taxSave(tax); }
+  function saveTaxSoon() {
+    clearTimeout(taxSaveTimer);
+    taxSaveTimer = setTimeout(function () { PD.taxSave(tax); }, 200);
+  }
+  function repaintTax() { PD.ui.paintTax(state, tax); }
   var saveTimer = null;
   var hadLocalData = !!stored;
   var suppressPush = false;
@@ -4343,7 +4791,8 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       case 'reset': openReset(); break;
       case 'do-reset': {
         state = PD.seed();
-        try { localStorage.removeItem(PD.STORAGE_KEY); } catch (e) { /* noop */ }
+        tax = PD.taxNormalize(null); ui.tax = tax;
+        try { localStorage.removeItem(PD.STORAGE_KEY); localStorage.removeItem(PD.TAX_KEY); } catch (e) { /* noop */ }
         ui.search = ''; ui.tagFilter = '전체';
         closeModal(); commit(); toast('처음 상태로 되돌렸어요.');
         break;
@@ -4387,6 +4836,22 @@ table.holdings tfoot td:first-child { color: var(--muted); }
         break;
       }
       case 'sync-copy-link': copyImportLink(root); break;
+      case 'tax-method': {
+        tax.sale.method = t.getAttribute('data-method') === 'fifo' ? 'fifo' : 'avg';
+        saveTaxNow();
+        render();
+        break;
+      }
+      case 'tax-apply': {
+        var tr = PD.taxCalc(state, tax);
+        if (!tr.empty && !tr.idle && tr.kindMeta && tr.kindMeta.counts && tr.gainKrw > 0) {
+          tax.extraGain = Math.max(0, Math.round(tr.gainKrw));
+          saveTaxNow();
+          render();
+          toast('예상 과표차익 ' + PD.fmt.won(Math.round(tr.gainKrw)) + '을 추가 매도 예상 과표차익에 넣었어요.');
+        }
+        break;
+      }
       default: break;
     }
   });
@@ -4394,6 +4859,17 @@ table.holdings tfoot td:first-child { color: var(--muted); }
   /* 입력: 검색 */
   document.addEventListener('input', function (ev) {
     var t = ev.target;
+    if (t.getAttribute && t.getAttribute('data-tax')) {
+      var tk = t.getAttribute('data-tax');
+      var tv = Math.max(0, PD.num(t.value));
+      if (tk === 'otherIncome') tax.otherIncome = tv;
+      else if (tk === 'extraGain') tax.extraGain = tv;
+      else if (tk === 'saleQty') tax.sale.qty = tv;
+      else if (tk === 'salePrice') tax.sale.price = tv;
+      saveTaxSoon();
+      repaintTax();
+      return;
+    }
     if (t.id === 'hold-search') {
       ui.search = t.value;
       ui.refocusSearch = true;
@@ -4427,6 +4903,21 @@ table.holdings tfoot td:first-child { color: var(--muted); }
       } else {
         t.value = state.fx[key];
       }
+    }
+    if (t.getAttribute && t.getAttribute('data-tax-select')) {
+      var sk = t.getAttribute('data-tax-select');
+      if (sk === 'holding') {
+        tax.sale.holdingId = t.value || '';
+        var hsel = state.holdings.filter(function (x) { return x.id === tax.sale.holdingId; })[0];
+        tax.sale.qty = 0;
+        tax.sale.price = hsel ? PD.num(hsel.price) : 0;
+        tax.sale.kind = hsel ? PD.guessTaxKind(hsel) : '';
+      } else if (sk === 'kind') {
+        tax.sale.kind = t.value || '';
+      }
+      saveTaxNow();
+      render();
+      return;
     }
     if (t.id === 'holding-form') { /* noop */ }
   });
